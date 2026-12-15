@@ -7,6 +7,7 @@
 <meta name="description" content="PXIT: טשטוש פנים, אובייקטים ולוחיות רישוי בתמונות, כולו על המכשיר">
 <link rel="manifest" href="manifest.webmanifest">
 <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event('pxit-bip'))});</script>
+<script>(function(){var m='auto';try{var t=localStorage.getItem('pxit.theme');if(t==='light'||t==='dark')m=t}catch(e){}document.documentElement.dataset.theme=m==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m})()</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -405,8 +406,9 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
       <span class="lbl">מצב תצוגה</span>
       <div class="seg wide" id="themeSeg" role="group">
         <i class="ind"></i>
-        <button data-theme-set="dark" aria-pressed="true"><span data-i="moon" style="display:contents"></span>כהה</button>
+        <button data-theme-set="auto" aria-pressed="true"><span data-i="auto" style="display:contents"></span>אוטומטי</button>
         <button data-theme-set="light" aria-pressed="false"><span data-i="sun" style="display:contents"></span>בהיר</button>
+        <button data-theme-set="dark" aria-pressed="false"><span data-i="moon" style="display:contents"></span>כהה</button>
       </div>
     </div>
     <button class="btn tonal" id="bgAll"><span data-i="bg" style="display:contents"></span>החל את מצב הרקע על כל התמונות</button>
@@ -523,6 +525,7 @@ const ICONS = {
   eye:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
   eyeoff:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>',
   help:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>',
+  auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18V4a8 8 0 0 1 0 16z"/></svg>',
   moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
 };
 function paintIcons(root = document){
@@ -532,23 +535,27 @@ paintIcons();
 
 
 /* ====================================================================
-   THEME (dark by default; light on request, remembered: ONIT's theme.ts pattern)
+   THEME (follows the device by default; light or dark on request, remembered)
    ==================================================================== */
 const THEME_KEY = 'pxit.theme';
-function applyTheme(v){
+const THEME_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : { matches:false };
+function applyTheme(mode){
+  const v = mode === 'auto' ? (THEME_MQ.matches ? 'light' : 'dark') : mode;
   document.documentElement.dataset.theme = v;
   document.querySelector('meta[name=theme-color]').setAttribute('content', v === 'dark' ? '#0B0D1C' : '#F7F6FB');
-  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
   if (typeof placeAllInd === 'function') placeAllInd(true);
   try { requestDraw(); } catch {}
 }
-let themeNow = 'dark';
+let themeNow = 'auto';   // follows the device unless the user picks light or dark
 try { const t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') themeNow = t; } catch {}
 document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
   themeNow = b.dataset.themeSet;
-  try { localStorage.setItem(THEME_KEY, themeNow); } catch {}
+  try { themeNow === 'auto' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, themeNow); } catch {}
   applyTheme(themeNow);
 });
+const onSysTheme = () => { if (themeNow === 'auto') applyTheme('auto'); };
+if (THEME_MQ.addEventListener) THEME_MQ.addEventListener('change', onSysTheme); else if (THEME_MQ.addListener) THEME_MQ.addListener(onSysTheme);
 const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
 const reduced = () => !!RM.matches;
 // sheets: spring in, fade/slide out
