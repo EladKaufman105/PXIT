@@ -68,7 +68,7 @@ button:not(:disabled):active{transform:scale(.94)}
 
 /* top bar */
 #top{display:flex;align-items:center;gap:4px;height:52px;flex:none}
-#brand{display:flex;align-items:center;gap:8px;margin:0;font-size:22px;line-height:1;font-weight:800;letter-spacing:.02em;font-variation-settings:'ROND' 100,'opsz' 32;direction:ltr;margin-inline-end:auto}
+#brand{display:flex;align-items:center;gap:8px;margin:0;font-size:22px;line-height:1;font-weight:800;letter-spacing:.02em;font-variation-settings:'ROND' 100,'opsz' 32;direction:ltr;margin-left:auto}
 #counter{display:flex;align-items:center;background:var(--surface);border:1px solid var(--outline-soft);border-radius:999px;padding:2px}
 #counter button{width:32px;height:36px;display:grid;place-items:center;border-radius:50%}
 #counter button:disabled{color:var(--outline)}
@@ -200,6 +200,98 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 .th.pt.wait img{opacity:.45}
 .th.pt{transition:none}
 @media (min-width:760px){#app{border-inline:1px solid var(--outline-soft)}}
+@media (max-width:400px){#brand{font-size:19px;gap:5px}#brand .mk{width:22px;height:22px}#top{gap:2px}}
+/* ====================================================================
+   WIDE SCREENS. The phone layout (under 600px) above is untouched.
+   - tablet portrait: same stack, roomier
+   - tablet landscape and desktop: stage + a side panel (+ thumbnails under the stage / in a vertical rail)
+   ==================================================================== */
+.panel{display:contents}
+.panel-only,.helpbtn,.dz-t{display:none}
+#ctxMenu{position:fixed;z-index:55;min-width:168px;padding:4px;background:var(--surface);border:1px solid var(--outline);border-radius:12px;box-shadow:var(--shadow);animation:bar-in var(--motion-state) var(--spring);transform-origin:0 0}
+#ctxMenu button{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:600;text-align:start;color:var(--text)}
+#ctxMenu button:hover{background:var(--surface-3)}
+#ctxMenu button.dng{color:var(--danger-text)}
+#ctxMenu svg{width:18px;height:18px;color:var(--muted)}
+#dropOv{position:fixed;inset:0;z-index:70;background:rgb(11 13 28 / .72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:28px;pointer-events:none;animation:fade var(--motion-state) ease}
+:root[data-theme='light'] #dropOv{background:rgb(247 246 251 / .78)}
+.drop-box{width:100%;height:100%;border:3px dashed var(--primary);border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--primary);font:var(--text-display);animation:sheet-in var(--motion-panel) var(--spring)}
+.drop-box svg{width:64px;height:64px}
+.kbgrid{display:grid;gap:2px}
+.kb{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 4px;border-bottom:1px solid var(--outline-soft);font-size:14px}
+.kb kbd{direction:ltr;font:600 12.5px/1 ui-monospace,Menlo,Consolas,monospace;background:var(--surface-3);border:1px solid var(--outline);border-bottom-width:2px;border-radius:7px;padding:5px 8px;white-space:nowrap;color:var(--text)}
+.kbsheet{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+
+/* centered dialogs instead of bottom sheets */
+@media (min-width:600px){
+  .sheet-back{place-items:center}
+  .sheet{margin-bottom:0;animation-name:dlg-in}
+  .sheet-back.closing .sheet{animation-name:dlg-out}
+  .sheet:not(.kbsheet){width:min(440px,100%)}
+  #exSheet .sheet-title,#gearSheet .sheet-title{text-align:start}
+}
+@keyframes dlg-in{from{transform:scale(.9) translateY(14px);opacity:0}}
+@keyframes dlg-out{to{transform:scale(.96);opacity:0}}
+
+/* tablet, portrait */
+@media (min-width:600px) and (max-width:1099px) and (orientation:portrait){
+  #app{max-width:920px;padding:12px 24px 22px;border-inline:0}
+  #top{height:60px;gap:6px}
+  #brand{font-size:26px}
+  .hbtn{width:42px;height:46px}.hbtn.go{width:46px}
+  #stage{border-radius:22px}
+  #dock{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 18px 16px;border-radius:30px;margin-top:12px}
+  #thumbs{flex:1 1 100%;gap:12px;padding:8px 6px 6px}
+  .th,.addth{width:68px;height:68px;border-radius:16px}
+  .panel{display:contents}
+  .tbar{flex:1.5 1 400px;gap:12px}
+  .ctx{flex:1 1 270px}
+  .seg.tools button{height:62px}
+  .tg{height:68px}
+}
+
+/* tablet landscape + desktop: stage on one side, tool panel on the other (in RTL the panel is on the left) */
+@media (min-width:600px) and (min-height:500px) and (orientation:landscape), (min-width:1100px) and (min-height:500px){
+  #app{display:grid;max-width:1760px;width:100%;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage panel" "strip panel";gap:12px 16px;padding:12px 20px 18px;border-inline:0}
+  #app:has(#dock[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "stage"}
+  #top{grid-area:top;height:56px;gap:6px}
+  #brand{font-size:24px}
+  .hbtn{width:42px;height:46px}.hbtn.go{width:46px}
+  #stage{grid-area:stage;border-radius:22px}
+  #dock{display:contents}
+  #thumbs{grid-area:strip;padding:10px 12px;gap:12px;background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;align-items:center;min-height:0}
+  .th,.addth{width:60px;height:60px;border-radius:14px}
+  .panel{display:flex;flex-direction:column;gap:14px;grid-area:panel;background:var(--surface);border:1px solid var(--outline-soft);border-radius:24px;box-shadow:var(--shadow);padding:16px;overflow-y:auto;min-height:0}
+  .tbar{flex-direction:column;gap:12px}
+  .vdiv{display:none}
+  .seg.tools{flex:none}
+  .seg.tools button{height:60px}
+  .tgs{flex:none}
+  .tg{height:72px}
+  .ctx{flex-wrap:wrap;gap:10px;min-height:0}
+  .ctx .seg{flex:1 1 100%}
+  .ctx input[type=range]{flex:1 1 140px}
+  .panel-only{display:flex;margin-top:auto}
+  .pill#allBtn{display:none}
+  #toasts{top:76px}
+}
+/* desktop */
+@media (min-width:1100px) and (min-height:500px){
+  #app{grid-template-columns:104px minmax(0,1fr) 340px;grid-template-areas:"top top top" "rail stage panel";gap:12px 18px;padding:14px 28px 22px}
+  #app:has(#dock[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "stage"}
+  #thumbs{grid-area:rail;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:12px 10px;gap:14px;align-items:center}
+  .th,.addth{width:80px;height:80px;border-radius:16px;flex:none}
+  .helpbtn{display:grid}
+  #brand{font-size:26px}
+  #empty{border:2px dashed var(--outline);border-radius:22px;inset:18px;gap:18px;transition:border-color var(--motion-state),background var(--motion-state);cursor:pointer}
+  #empty:hover{border-color:var(--primary)}
+  .dz-t{display:block;font:var(--text-display);font-size:32px;line-height:42px}
+  #empty .big{max-width:300px}
+  #empty p{font-size:16px;max-width:440px}
+  #editBar button{height:36px}
+}
+@media (hover:hover) and (pointer:fine){ .th:hover{transform:scale(1.05)} .chip:hover,.tg:hover{border-color:var(--primary)} .hbtn:hover:not(:disabled),#counter button:hover:not(:disabled){background:var(--surface-3)} }
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -214,6 +306,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
     </div>
     <button class="hbtn" id="undoBtn" aria-label="ביטול" data-i="undo" data-need disabled hidden></button>
     <button class="hbtn" id="redoBtn" aria-label="שחזור" data-i="redo" data-need disabled hidden></button>
+    <button class="hbtn helpbtn" id="helpBtn" aria-label="קיצורי מקלדת" data-i="help"></button>
     <button class="hbtn" id="gearBtn" aria-label="הגדרות" data-i="tune"></button>
     <button class="hbtn go" id="shareTop" aria-label="ייצוא" data-i="share" data-need hidden></button>
   </header>
@@ -221,6 +314,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
   <main id="stage">
     <canvas id="view"></canvas>
     <div id="empty">
+      <div class="dz-t">גררו תמונות לכאן או בחרו</div>
       <button class="btn primary big" id="pickBig"><span data-i="photo" style="display:contents"></span>בחירת תמונות</button>
       <p>סמנו פנים, אובייקטים ולוחיות רישוי, והטשטוש יתבצע אוטומטית. אפשר לטפל בכמה תמונות ביחד.</p>
       <div class="priv"><span data-i="lock" style="display:contents"></span>הכול נשאר על המכשיר. התמונות לא נשלחות לשום מקום.</div>
@@ -236,6 +330,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 
   <section id="dock" hidden>
     <nav id="thumbs"></nav>
+    <div class="panel">
     <div class="tbar" id="tools" role="group">
       <div class="seg tools" role="group">
         <i class="ind"></i>
@@ -268,6 +363,8 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
     <div class="ctx" id="sizeRow" hidden>
       <span class="lbl">גודל</span>
       <input type="range" id="brushSize" min="10" max="110" value="36" aria-label="גודל מברשת">
+    </div>
+    <button class="btn tonal panel-only" id="allBtn2" hidden></button>
     </div>
   </section>
 
@@ -303,6 +400,17 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
     <button class="btn ghost" id="gearClose">סגירה</button>
   </div>
 </div>
+
+<div class="sheet-back" id="kbSheet" hidden>
+  <div class="sheet kbsheet">
+    <h3 class="sheet-title">קיצורי מקלדת</h3>
+    <div class="kbgrid"><div class="kb"><span>ביטול</span><kbd>Ctrl + Z</kbd></div><div class="kb"><span>שחזור</span><kbd>Ctrl + Shift + Z &nbsp;/&nbsp; Ctrl + Y</kbd></div><div class="kb"><span>תמונה קודמת / הבאה</span><kbd>→ &nbsp; ←</kbd></div><div class="kb"><span>כלי פנים</span><kbd>F</kbd></div><div class="kb"><span>מברשת</span><kbd>B</kbd></div><div class="kb"><span>מברשת חכמה / רגילה</span><kbd>S</kbd></div><div class="kb"><span>גודל מברשת</span><kbd>[ &nbsp; ]</kbd></div><div class="kb"><span>מחיקת האזור שבעריכה</span><kbd>Delete</kbd></div><div class="kb"><span>התאמה למסך</span><kbd>0</kbd></div><div class="kb"><span>ייצוא</span><kbd>Ctrl + S &nbsp;/&nbsp; Ctrl + E</kbd></div><div class="kb"><span>סגירה / יציאה ממצב עריכה</span><kbd>Esc</kbd></div><div class="kb"><span>הזזת התמונה (גם לחצן אמצעי)</span><kbd>Space + גרירה</kbd></div><div class="kb"><span>זום לפי העכבר</span><kbd>גלגלת</kbd></div><div class="kb"><span>תפריט לאזור</span><kbd>לחצן ימני</kbd></div><div class="kb"><span>קיצורים</span><kbd>?</kbd></div></div>
+    <button class="btn ghost" id="kbClose">סגירה</button>
+  </div>
+</div>
+
+<div id="ctxMenu" role="menu" hidden></div>
+<div id="dropOv" hidden><div class="drop-box"><span data-i="photo" style="display:contents"></span><b>שחררו כאן להוספה</b></div></div>
 
 <div class="proc" id="proc" hidden>
   <div class="proc-card">
@@ -389,6 +497,7 @@ const ICONS = {
   trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
   eye:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
   eyeoff:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>',
+  help:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>',
   moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
 };
 function paintIcons(root = document){
@@ -791,6 +900,7 @@ function recompose(img){
    ==================================================================== */
 const cv = $('view'), vctx = cv.getContext('2d');
 const view = { s:1, tx:0, ty:0, fit:1, user:false, w:0, h:0, dpr:1 };
+let hoverId = 0, spaceDown = false, stageHover = false, panningNow = false, lastPtype = 'touch';
 let hover = null, liveStroke = null, liveLasso = null, drawQueued = false, swipeDx = 0;
 
 function resizeView(){
@@ -911,14 +1021,23 @@ function draw(){
         if (r.born){ const p = (now - r.born) / 340; if (p >= 1) r.born = 0; else { const e = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2); k *= Math.max(.05, e); animating = true; } }
       }
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2 * k, hh = (b.y1 - b.y0) / 2 * k;
-      c.lineWidth = editing ? 2.5 : 1.5;
+      const hov = r.id === hoverId && !editing;
+      c.lineWidth = editing || hov ? 2.5 : 1.5;
       c.strokeStyle = r.on ? acc : 'rgba(255,255,255,.9)';
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = r.on ? 0 : 3;
       c.setLineDash(r.on ? [] : [6, 5]);
       if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, 0, 0, 6.2832); c.stroke(); }
       else if (r.kind === 'rect'){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
-      else if (r.kind === 'mask' && (!r.on || editing)){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
+      else if (r.kind === 'mask' && (!r.on || editing || hov)){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
       c.setLineDash([]); c.shadowBlur = 0;
+      if (hov){   // mouse hover: soft fill + corner handles
+        c.save(); c.globalAlpha = .14; c.fillStyle = acc;
+        if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, 0, 0, 6.2832); c.fill(); } else c.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
+        c.restore();
+        for (const [px, py] of [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]]){
+          c.beginPath(); c.arc(px, py, 4, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = acc; c.stroke();
+        }
+      }
       if (!r.on){
         const br = clamp(Math.min(hw, hh) * 0.55, 7, 11);
         if (Math.min(hw, hh) >= 9){
@@ -1025,20 +1144,27 @@ let G = null, pinch = null;
 function local(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 
 stage.addEventListener('pointerdown', e => {
+  lastPtype = e.pointerType; closeCtx();
   if (e.target.closest('button')) return;
   if (!cur()) return;
+  if (e.pointerType === 'mouse' && e.button > 1) return;   // right button: context menu
   try { stage.setPointerCapture(e.pointerId); } catch {}
   vAnim++;
   const [x, y] = local(e);
   ptrs.set(e.pointerId, { x, y });
-  if (ptrs.size === 1) startSingle(x, y);
+  if (ptrs.size === 1){
+    if (e.pointerType === 'mouse' && (e.button === 1 || spaceDown)){ G = { mode:'pan', x0:x, y0:y, lx:x, ly:y, moved:true }; panningNow = true; updateCursor(); }
+    else startSingle(x, y);
+    G.ptype = e.pointerType;
+  }
   else if (ptrs.size === 2){ cancelSingle(); startPinch(); }
   e.preventDefault();
 });
+stage.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 stage.addEventListener('pointermove', e => {
   const [x, y] = local(e);
   if (!ptrs.has(e.pointerId)){
-    if (paint() && e.pointerType === 'mouse'){ hover = [x, y]; requestDraw(); }
+    if (e.pointerType === 'mouse'){ if (paint()){ hover = [x, y]; requestDraw(); } else hoverAt(x, y); }
     return;
   }
   ptrs.get(e.pointerId).x = x; ptrs.get(e.pointerId).y = y;
@@ -1049,15 +1175,17 @@ function endPointer(e, cancel){
   if (!ptrs.has(e.pointerId)) return;
   const [x, y] = local(e);
   ptrs.delete(e.pointerId);
+  if (panningNow){ panningNow = false; updateCursor(); }
   if (pinch){ if (ptrs.size < 2){ pinch = null; G = { mode:'none' }; settleZoom(); } return; }
   if (G && ptrs.size === 0) endSingle(x, y, cancel);
 }
 stage.addEventListener('pointerup', e => endPointer(e, false));
 stage.addEventListener('pointercancel', e => endPointer(e, true));
-stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size){ hover = null; requestDraw(); } });
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size){ hover = null; hoverId = 0; stageHover = false; requestDraw(); } });
+stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') stageHover = true; });
 stage.addEventListener('wheel', e => {
   if (!cur()) return; e.preventDefault();
-  const [x, y] = local(e); zoomAt(x, y, view.s * Math.exp(-e.deltaY * 0.0016));
+  const [x, y] = local(e); zoomAt(x, y, view.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
 }, { passive:false });
 
 function startSingle(x, y){
@@ -1108,7 +1236,8 @@ function moveSingle(x, y){
     } else if (G.target && !paint()){
       G.mode = 'move'; pushHistory(img); G.pushed = true;
     } else if (view.s > view.fit * 1.05){ G.mode = 'pan'; }
-    else { G.mode = 'swipe'; G.swiping = true; }
+    else if (G.ptype && G.ptype !== 'mouse'){ G.mode = 'swipe'; G.swiping = true; }
+    else G.mode = 'none';
   }
   if (G.mode === 'handle' && dist > TAP_MOVE_PX && G.handle.type === 'resize' && !G.pushed){ pushHistory(img); G.pushed = true; G.moved = true; }
   if (G.mode === 'handle' && dist > TAP_MOVE_PX) G.moved = true;
@@ -1979,7 +2108,7 @@ function syncControls(){
   $('plateBtn').setAttribute('aria-pressed', String(S.plates));
   $('strength').value = S.strength; $('strengthVal').textContent = S.strength;
   $('brushSize').value = S.brush;
-  stage.style.cursor = paint() ? 'none' : 'default';
+  updateCursor();
   placeAllInd(false); refreshAllBtn();
   requestAnimationFrame(resizeViewSoft);
 }
@@ -2007,8 +2136,9 @@ function setTool(t){
 function refreshAllBtn(){
   const img = cur(), b = $('allBtn');
   const rs = img && !paint() ? activeRegions(img) : [];
-  b.hidden = !rs.length;
-  if (rs.length){ const allOn = rs.every(r => r.on); const key = allOn ? 'off' : 'on'; if (b.dataset.k !== key){ b.dataset.k = key; b.innerHTML = (allOn ? ICONS.eye : ICONS.eyeoff) + (allOn ? 'בטל הכל' : 'טשטש הכל'); } }
+  const b2 = $('allBtn2');
+  b.hidden = b2.hidden = !rs.length;
+  if (rs.length){ const allOn = rs.every(r => r.on); const key = allOn ? 'off' : 'on'; if (b.dataset.k !== key){ b.dataset.k = key; b.innerHTML = b2.innerHTML = (allOn ? ICONS.eye : ICONS.eyeoff) + (allOn ? 'בטל הכל' : 'טשטש הכל'); } }
 }
 
 /* ====================================================================
@@ -2019,16 +2149,17 @@ $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; 
 $('cPrev').onclick = () => go(-1);
 $('cNext').onclick = () => go(1);
 $('zoomReset').onclick = resetZoom;
-$('allBtn').onclick = () => { const img = cur(); if (!img) return; setAll($('allBtn').dataset.k !== 'off' ? true : false); };
+$('allBtn').onclick = $('allBtn2').onclick = () => { const img = cur(); if (!img) return; setAll($('allBtn').dataset.k !== 'off' ? true : false); };
 $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
 document.querySelectorAll('#tools button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 document.querySelectorAll('#styles button').forEach(b => b.onclick = () => { S.style = b.dataset.style; S.ver++; syncControls(); requestDraw(); });
 $('strength').oninput = e => { S.strength = +e.target.value; $('strengthVal').textContent = S.strength; S.ver++; requestDraw(); };
 $('brushSize').oninput = e => { S.brush = +e.target.value; requestDraw(); };
-document.querySelectorAll('#bmode button').forEach(b => b.onclick = () => {
-  S.bmode = b.dataset.bmode; try { localStorage.setItem('pxit.bmode', S.bmode); } catch {}
+function setBmode(m){
+  S.bmode = m; try { localStorage.setItem('pxit.bmode', S.bmode); } catch {}
   st.sel = null; editBarOff(); liveStroke = null; liveLasso = null; syncControls(); requestDraw(); brushHint();
-});
+}
+document.querySelectorAll('#bmode button').forEach(b => b.onclick = () => setBmode(b.dataset.bmode));
 $('eraseBtn').onclick = () => { S.erase = !S.erase; syncControls(); };
 $('bgBtn').onclick = () => {
   const img = cur(); if (!img) return;
@@ -2072,10 +2203,107 @@ $('exSheet').onclick = e => { if (e.target === e.currentTarget) hideSheet($('exS
 $('exShare').onclick = async () => { const imgs = exImgs(); hideSheet($('exSheet')); deliver(await exportMany(imgs)); };
 $('exDl').onclick = async () => { const imgs = exImgs(); hideSheet($('exSheet')); deliver(await exportMany(imgs), true); };
 $('progClose').onclick = closeProg;
+/* ====================================================================
+   DESKTOP: mouse, keyboard, drag-and-drop, paste
+   ==================================================================== */
+function updateCursor(){
+  let c = 'default';
+  if (panningNow) c = 'grabbing';
+  else if (spaceDown && stageHover) c = 'grab';
+  else if (paint()) c = 'none';
+  else if (hoverId) c = 'move';
+  else if (smartOn()) c = 'crosshair';
+  else if (cur() && view.s > view.fit * 1.05) c = 'grab';
+  stage.style.cursor = c;
+}
+function hoverAt(x, y){
+  const img = cur(); if (!img) return;
+  const r = spaceDown ? null : hitRegion(img, x, y), id = r ? r.id : 0;
+  if (id !== hoverId){ hoverId = id; requestDraw(); }
+  updateCursor();
+}
+// right-click menu on a region
+const ctxMenu = $('ctxMenu');
+function closeCtx(){ if (!ctxMenu.hidden) ctxMenu.hidden = true; }
+stage.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const img = cur(); if (!img || lastPtype !== 'mouse') return;
+  const [x, y] = local(e), r = hitRegion(img, x, y);
+  if (!r){ closeCtx(); return; }
+  ctxMenu.innerHTML = '';
+  const add = (icon, label, fn, cls) => { const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); if (cls) b.className = cls; b.innerHTML = icon + label; b.onclick = () => { closeCtx(); fn(); }; ctxMenu.append(b); };
+  add(r.on ? ICONS.eyeoff : ICONS.eye, r.on ? 'הצג' : 'טשטש', () => toggleRegion(img, r, false));
+  if (r.smart) add(ICONS.lasso, r.mode === 'full' ? 'חכם' : 'כל ההקפה', () => toggleSmartMode(img, r));
+  add(ICONS.trash, 'מחק', () => deleteRegion(r), 'dng');
+  ctxMenu.hidden = false;
+  const w = ctxMenu.offsetWidth, h = ctxMenu.offsetHeight;
+  ctxMenu.style.left = clamp(e.clientX, 6, innerWidth - w - 6) + 'px'; ctxMenu.style.top = clamp(e.clientY, 6, innerHeight - h - 6) + 'px';
+});
+window.addEventListener('blur', () => { spaceDown = false; closeCtx(); updateCursor(); });
+$('empty').addEventListener('click', e => { if (e.target === $('empty') || e.target.classList.contains('dz-t') || e.target.tagName === 'P') $('file').click(); });
+
+// keyboard (physical key codes, so Hebrew keyboard layouts work too)
+const anySheetOpen = () => ['exSheet', 'gearSheet', 'kbSheet'].some(id => !$(id).hidden);
+const busyScreen = () => !$('proc').hidden || !$('prog').hidden;
+const kbSheet = $('kbSheet');
+$('helpBtn').onclick = () => showSheet(kbSheet);
+$('kbClose').onclick = () => hideSheet(kbSheet);
+kbSheet.onclick = e => { if (e.target === e.currentTarget) hideSheet(kbSheet); };
+function stepBrush(d){ S.brush = clamp(S.brush + d, 10, 110); $('brushSize').value = S.brush; requestDraw(); }
 window.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z'){ e.shiftKey ? redo() : undo(); e.preventDefault(); }
-  else if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1);
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel){ const r = cur() && cur().regions.find(q => q.id === st.sel); if (r) deleteRegion(r); }
+  if (e.isComposing) return;
+  const t = e.target, k = e.code, mod = e.ctrlKey || e.metaKey;
+  const typing = t && t.matches && t.matches('input:not([type=range]),textarea,select,[contenteditable]');
+  if (typing) return;
+  if (k === 'Escape'){
+    if (!ctxMenu.hidden){ closeCtx(); return; }
+    if (!$('dropOv').hidden){ $('dropOv').hidden = true; dragN = 0; return; }
+    const open = ['kbSheet', 'gearSheet', 'exSheet'].find(id => !$(id).hidden);
+    if (open){ hideSheet($(open)); return; }
+    if (st.sel){ st.sel = null; editBarOff(); requestDraw(); }
+    return;
+  }
+  if (busyScreen()) return;
+  if (e.key === '?' || (e.shiftKey && k === 'Slash')){ e.preventDefault(); kbSheet.hidden ? showSheet(kbSheet) : hideSheet(kbSheet); return; }
+  if (mod && (k === 'KeyS' || k === 'KeyE')){ e.preventDefault(); if (!anySheetOpen()) openExport(); return; }
+  if (anySheetOpen()) return;
+  if (k === 'Space' && !e.repeat && (stageHover || t === document.body)){ if (!spaceDown){ spaceDown = true; hoverId = 0; updateCursor(); } e.preventDefault(); return; }
+  if (mod){
+    if (k === 'KeyZ'){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (k === 'KeyY'){ e.preventDefault(); redo(); }
+    return;
+  }
+  if (e.altKey) return;
+  const slider = t && t.matches && t.matches('input[type=range]');
+  if (k === 'ArrowLeft' && !slider){ e.preventDefault(); go(1); }
+  else if (k === 'ArrowRight' && !slider){ e.preventDefault(); go(-1); }
+  else if ((k === 'Delete' || k === 'Backspace') && st.sel){ const r = cur() && cur().regions.find(q => q.id === st.sel); if (r){ e.preventDefault(); deleteRegion(r); } }
+  else if (!cur()) return;
+  else if (k === 'KeyF') setTool('faces');
+  else if (k === 'KeyB') setTool('brush');
+  else if (k === 'KeyS'){ if (S.tool !== 'brush') S.tool = 'brush'; setBmode(S.bmode === 'smart' ? 'plain' : 'smart'); }
+  else if (k === 'BracketLeft') stepBrush(-6);
+  else if (k === 'BracketRight') stepBrush(6);
+  else if (k === 'Digit0' || k === 'Numpad0') resetZoom();
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space' && spaceDown){ spaceDown = false; updateCursor(); } });
+
+// drag-and-drop images anywhere on the window, and paste from the clipboard
+let dragN = 0;
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; $('dropOv').hidden = false; });
+window.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) $('dropOv').hidden = true; });
+window.addEventListener('drop', e => {
+  if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; $('dropOv').hidden = true;
+  const f = [...e.dataTransfer.files].filter(x => x.type.startsWith('image/'));
+  if (f.length) importFiles(f); else toast('לא נמצאו תמונות');
+});
+window.addEventListener('paste', e => {
+  const typing = e.target && e.target.matches && e.target.matches('input:not([type=range]),textarea,[contenteditable]'); if (typing) return;
+  const f = [...((e.clipboardData && e.clipboardData.files) || [])].filter(x => x.type.startsWith('image/'));
+  if (!f.length) return; e.preventDefault();
+  importFiles(f.map((x, i) => new File([x], `הדבקה ${new Date().toTimeString().slice(0, 8).replace(/:/g, '-')}${f.length > 1 ? '-' + (i + 1) : ''}.${(x.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: x.type })));
 });
 new ResizeObserver(() => { lastStageH = stage.getBoundingClientRect().height; resizeView(); }).observe(stage);
 window.addEventListener('resize', resizeView);
