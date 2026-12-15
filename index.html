@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0B0D1C">
 <meta name="description" content="PXIT: טשטוש פנים, אובייקטים ולוחיות רישוי בתמונות, כולו על המכשיר">
 <link rel="manifest" href="manifest.webmanifest">
+<script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event('pxit-bip'))});</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -188,6 +189,18 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 .progress i{display:block;height:100%;width:0;border-radius:999px;background:var(--primary-grad);transition:width .25s}
 .modal{position:fixed;inset:0;z-index:50;background:rgb(0 0 0 / .6);display:grid;place-items:center;padding:24px;animation:fade var(--motion-panel) ease}
 .modal .sheet{text-align:center}
+/* add-to-home-screen sheet */
+.a2hs{gap:var(--space-3);text-align:center;justify-items:center}
+.a2hs .hd{display:flex;align-items:center;gap:14px;justify-self:stretch}
+.a2hs .hd img{width:60px;height:60px;border-radius:16px;box-shadow:0 6px 18px rgb(0 0 0 / .3);flex:none}
+.a2hs .sheet-title{text-align:start;font-size:20px;line-height:1.3}
+.a2hs .d{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55;justify-self:stretch;text-align:start}
+.a2hs ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;justify-self:stretch;counter-reset:s}
+.a2hs li{counter-increment:s;display:flex;align-items:center;gap:12px;background:var(--surface-2);border:1px solid var(--outline-soft);border-radius:14px;padding:12px 14px;text-align:start;font-size:15px;line-height:1.4}
+.a2hs li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;font-size:13px}
+.a2hs li svg{width:22px;height:22px;color:var(--primary);flex:none;display:inline-block;vertical-align:middle}
+.a2hs li span{flex:1}
+.a2hs .acts{display:grid;gap:6px;justify-self:stretch}
 /* update toast */
 #updToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:ti var(--motion-state) var(--spring);white-space:nowrap}
 /* processing screen */
@@ -411,6 +424,18 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 
 <div id="ctxMenu" role="menu" hidden></div>
 <div id="dropOv" hidden><div class="drop-box"><span data-i="photo" style="display:contents"></span><b>שחררו כאן להוספה</b></div></div>
+
+<div class="sheet-back" id="a2hsSheet" hidden>
+  <div class="sheet a2hs" role="dialog" aria-modal="true" aria-labelledby="a2hsTitle" tabindex="-1">
+    <div class="hd"><img src="icons/icon-192.png" alt="" width="60" height="60"><h3 class="sheet-title" id="a2hsTitle">הוסיפו את PXIT למסך הבית</h3></div>
+    <p class="d">נפתח מהר כמו אפליקציה, עובד בלי אינטרנט ומופיע בתפריט השיתוף של הגלריה.</p>
+    <ol id="a2hsSteps" hidden></ol>
+    <div class="acts">
+      <button class="btn primary big" id="a2hsGo">הוספה</button>
+      <button class="btn ghost" id="a2hsLater">לא עכשיו</button>
+    </div>
+  </div>
+</div>
 
 <div class="proc" id="proc" hidden>
   <div class="proc-card">
@@ -2315,6 +2340,72 @@ window.__PXIT_TEST__ = { smartCutCore, smartBrush, finishLasso, dbg: () => ({ G,
   setBg(v){ const i = cur(); i.bg = v; i.gver++; touch(i); if (v) enqueue(i, 'bg', true); requestDraw(); } };
 
 renderChrome(); resizeView();
+
+
+/* ====================================================================
+   ADD TO HOME SCREEN: a quick prompt in mobile browser tabs (never when installed, on desktop, or in in-app browsers)
+   ==================================================================== */
+(() => {
+  const SNOOZE = 'pxit.a2hs.snooze', DONE = 'pxit.a2hs.done', DAYS14 = 14 * 864e5;
+  const rd = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const wr = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const ua = navigator.userAgent || '';
+  const mq = q => { try { return matchMedia(q).matches; } catch { return false; } };
+  const standalone = ['standalone', 'fullscreen', 'minimal-ui'].some(m => mq(`(display-mode: ${m})`)) || navigator.standalone === true;
+  const coarse = mq('(pointer: coarse)');
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|WhatsApp|Snapchat|Line\/|MicroMessenger|GSA\/|; wv\)/i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const chromium = android && /Chrome|SamsungBrowser|EdgA|OPR/.test(ua) && !/Firefox/.test(ua);
+  if (standalone || !coarse || inApp || rd(DONE)) return;
+  if (+rd(SNOOZE) > Date.now()) return;
+  const sheet = $('a2hsSheet'), box = sheet.querySelector('.sheet'), go = $('a2hsGo'), later = $('a2hsLater'), steps = $('a2hsSteps');
+  const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 8.5 6.5l1.4 1.4L11 6.8V15h2V6.8l1.1 1.1 1.4-1.4L12 3zM5 11v9h14v-9h-3v2h1v5H7v-5h1v-2H5z"/></svg>';
+  const ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm6 5v3H8v2h3v3h2v-3h3v-2h-3V8h-2z"/></svg>';
+  const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>';
+  let shown = false, mode = null, prevFocus = null;
+  const idle = () => !st.images.length && $('proc').hidden && $('prog').hidden && !['exSheet', 'gearSheet', 'kbSheet'].some(id => !$(id).hidden);
+  function close(snooze){
+    if (!shown) return; shown = false;
+    if (snooze) wr(SNOOZE, String(Date.now() + DAYS14));
+    hideSheet(sheet); document.removeEventListener('keydown', onKey, true);
+    try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch {}
+  }
+  function onKey(e){
+    if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); close(true); return; }
+    if (e.key === 'Tab'){
+      const f = [go, later].filter(b => !b.hidden); const i = f.indexOf(document.activeElement);
+      e.preventDefault(); (f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length] || f[0]).focus();
+    }
+  }
+  function present(){
+    if (shown || !mode || !idle()) return;
+    shown = true; prevFocus = document.activeElement;
+    steps.hidden = mode === 'native';
+    if (mode === 'ios') steps.innerHTML = `<li><span>לחצו על כפתור השיתוף</span>${SHARE}</li><li><span>בחרו ״הוספה למסך הבית״</span>${ADD}</li>`;
+    else if (mode === 'menu') steps.innerHTML = `<li><span>פתחו את התפריט</span>${DOTS}</li><li><span>בחרו ״הוספה למסך הבית״</span>${ADD}</li>`;
+    go.textContent = mode === 'native' ? 'הוספה' : 'הבנתי'; later.hidden = mode !== 'native';
+    showSheet(sheet); document.addEventListener('keydown', onKey, true);
+    requestAnimationFrame(() => go.focus());
+  }
+  go.onclick = async () => {
+    if (mode !== 'native'){ close(true); return; }
+    const e = window.__bip; if (!e){ close(false); return; }
+    window.__bip = null; close(false);
+    try { await e.prompt(); const c = await e.userChoice; if (!c || c.outcome !== 'accepted') wr(SNOOZE, String(Date.now() + DAYS14)); } catch {}
+  };
+  later.onclick = () => close(true);
+  sheet.onclick = e => { if (e.target === sheet) close(true); };
+  window.addEventListener('appinstalled', () => { wr(DONE, '1'); window.__bip = null; close(false); });
+  if (ios){ mode = 'ios'; setTimeout(present, 1500); }
+  else if (chromium){
+    // needs the browser's own install event; if it never comes (already installed, unsupported) show nothing
+    const arm = () => { if (window.__bip){ mode = 'native'; setTimeout(present, Math.max(0, 1500 - performance.now())); } };
+    if (window.__bip) arm(); else window.addEventListener('pxit-bip', arm, { once:true });
+    setTimeout(() => { if (!shown && window.__bip && !mode){ mode = 'native'; present(); } }, 4000);
+  }
+  else if (android || /Mobile/i.test(ua)){ mode = 'menu'; setTimeout(present, 1500); }
+})();
 
 /* ====================================================================
    PWA: service worker (https / localhost only; the app works without it), update prompt, images shared from Android
