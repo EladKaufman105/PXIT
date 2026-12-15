@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bgiy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f4ff"/><stop offset="1" stop-color="#dcdcf5"/></linearGradient>
+<linearGradient id="giy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0086a6"/><stop offset="1" stop-color="#4a63ff"/></linearGradient>
+<linearGradient id="viy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a63ff"/><stop offset="1" stop-color="#8a4dff"/></linearGradient>
+<filter id="biy" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
+<filter id="bsiy" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs><rect width="512" height="512" rx="112" fill="url(#bgiy)"/><circle cx="206" cy="304" r="112" fill="url(#giy)" filter="url(#bsiy)" opacity=".85"/>
+<circle cx="296" cy="216" r="106" fill="url(#giy)"/><rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="3"/></svg>

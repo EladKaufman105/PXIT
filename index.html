@@ -1,0 +1,2130 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0B0D1C">
+<meta name="description" content="PXIT: טשטוש פנים, אובייקטים ולוחיות רישוי בתמונות, כולו על המכשיר">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PXIT">
+<title>PXIT</title>
+<style>
+/* Allo Hebrew: the user's own font, as served by the ONIT site (system-ui when offline). */
+@font-face{font-family:'Allo Hebrew';src:url(https://eladkaufman105.github.io/face-blur/home/fonts/allo-hebrew.woff2) format('woff2');font-weight:300 900;font-display:swap}
+
+/* Design tokens: the same values as ONIT (web/src/styles.css), with a cyan accent instead of coral. */
+:root{
+  --coral:#ff4d6d; --amber:#ffc53d; --cyan:#3ddcff; --violet:#8b6cff;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px; --touch:48px;
+  --radius-control:8px; --radius-card:12px; --radius-panel:16px; --radius:var(--radius-panel);
+  --motion-content:120ms; --motion-state:200ms; --motion-panel:280ms;
+  --spring:cubic-bezier(0.3,1.35,0.5,1);
+  --text-display:600 28px/36px 'Allo Hebrew',system-ui,sans-serif;
+  --text-title:600 20px/28px 'Allo Hebrew',system-ui,sans-serif;
+  --text-heading:600 16px/24px 'Allo Hebrew',system-ui,sans-serif;
+  --text-body:400 14px/20px 'Allo Hebrew',system-ui,sans-serif;
+  --text-label:500 12px/16px 'Allo Hebrew',system-ui,sans-serif;
+  --text-caption:400 11px/16px 'Allo Hebrew',system-ui,sans-serif;
+  --bg:#0b0d1c; --surface:#12152a; --surface-2:#171a33; --surface-3:#1f2340;
+  --text:#eef0ff; --muted:#a5aacb; --outline:#3a4068; --outline-soft:#262a47;
+  --primary:#3ddcff; --on-primary:#00262f; --primary-soft:#0d3a47; --on-primary-soft:#c9f5ff;
+  --primary-grad:linear-gradient(90deg,#3ddcff,#5b8cff); --primary-glow:0 6px 18px rgb(61 220 255 / 0.35);
+  --shadow:0 1px 2px rgb(0 0 0 / 0.3),0 8px 24px rgb(0 0 0 / 0.35);
+  --danger-text:#ff6b70; --sel:#3ddcff;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+:root[data-theme='light']{
+  --danger-text:#c4262b; --bg:#f7f6fb; --surface:#ffffff; --surface-2:#f0eff7; --surface-3:#e8e7f2;
+  --text:#13152b; --muted:#5a5e7a; --outline:#c6c5d6; --outline-soft:#e3e2ee;
+  --primary:#0086a6; --on-primary:#ffffff; --primary-soft:#cdf3fc; --on-primary-soft:#002b36;
+  --primary-glow:0 6px 18px rgb(0 134 166 / 0.3);
+  --shadow:0 1px 2px rgb(19 21 43 / 0.06),0 8px 24px rgb(19 21 43 / 0.08);
+  --sel:#0086a6; color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:var(--text-body);font-family:'Allo Hebrew',system-ui,-apple-system,'Segoe UI',sans-serif;font-variation-settings:'ROND' 50;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+svg{width:22px;height:22px;fill:currentColor;flex:none;display:block}
+[hidden]{display:none!important}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;position:relative;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+
+/* press feedback + transitions on every button */
+button{transition:transform var(--motion-content) var(--spring),background var(--motion-state),color var(--motion-state),opacity var(--motion-state),border-color var(--motion-state)}
+button:not(:disabled):active{transform:scale(.94)}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--primary-grad);color:#00262f;box-shadow:var(--primary-glow)}
+.btn.tonal{background:var(--surface-3);color:var(--text)}
+.btn.ghost{background:transparent;color:var(--primary);padding:10px 14px}
+.btn:disabled{opacity:.5;cursor:default;box-shadow:none}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.icon-btn:active{background:var(--surface-3)}
+
+/* top bar */
+#top{display:flex;align-items:center;gap:4px;height:52px;flex:none}
+#brand{display:flex;align-items:center;gap:8px;margin:0;font-size:22px;line-height:1;font-weight:800;letter-spacing:.02em;font-variation-settings:'ROND' 100,'opsz' 32;direction:ltr;margin-inline-end:auto}
+#counter{display:flex;align-items:center;background:var(--surface);border:1px solid var(--outline-soft);border-radius:999px;padding:2px}
+#counter button{width:32px;height:36px;display:grid;place-items:center;border-radius:50%}
+#counter button:disabled{color:var(--outline)}
+#counter span{min-width:40px;text-align:center;font-weight:600;direction:ltr;font-size:14px}
+.hbtn{width:36px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);flex:none}
+.hbtn:disabled{color:var(--outline)}
+.hbtn.go{width:40px;background:var(--primary-grad);color:#00262f;box-shadow:var(--primary-glow);margin-inline-start:2px}
+#top .gap{flex:1}
+
+/* stage */
+#stage{flex:1;min-height:0;position:relative;background:var(--surface-2);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:var(--radius-panel);border:1px solid var(--outline-soft)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-4);padding:var(--space-5);text-align:center;background:radial-gradient(120% 90% at 85% 0%,var(--primary-soft) 0%,var(--surface-2) 72%);color:var(--text)}
+#empty .big{width:100%;max-width:340px;padding:18px;font-size:18px}
+#empty .big svg{width:26px;height:26px}
+#empty p{margin:0;color:var(--muted);font-size:15px;line-height:1.5;max-width:300px}
+.priv{display:flex;align-items:center;gap:6px;justify-content:center;color:var(--muted);font-size:12.5px}
+.priv svg{width:15px;height:15px}
+.pill{position:absolute;bottom:10px;height:36px;padding:0 12px;border-radius:999px;background:rgb(16 18 34 / .72);color:#fff;backdrop-filter:blur(8px);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill svg{width:18px;height:18px}
+#zoomReset{left:10px}
+#allBtn{right:10px}
+#status{position:absolute;top:10px;inset-inline-end:10px;background:rgb(16 18 34 / .72);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;display:flex;align-items:center;gap:8px;backdrop-filter:blur(8px);white-space:nowrap;max-width:92%;pointer-events:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid #ffffff44;border-top-color:var(--cyan);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+#editBar{position:absolute;z-index:5;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgb(16 18 34 / .94);box-shadow:0 4px 16px rgb(0 0 0 / .4);color:#fff;transform-origin:50% 100%;animation:bar-in var(--motion-state) var(--spring)}
+#editBar button{height:40px;min-width:76px;padding:0 14px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700}
+#editBar button svg{width:19px;height:19px}
+#editBar #ebDel{color:#ff8a8a}
+@keyframes bar-in{from{opacity:0;transform:scale(.85)}}
+
+/* floating bottom bar */
+#dock{flex:none;margin:8px 0 0;background:var(--surface);border:1px solid var(--outline-soft);border-radius:24px;box-shadow:var(--shadow);padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px;animation:dock-in var(--motion-panel) var(--spring)}
+@keyframes dock-in{from{transform:translateY(24px);opacity:0}}
+.row{display:flex;align-items:center;gap:8px}
+
+/* segmented controls with a sliding indicator (text always on top) */
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface-2);border-radius:999px;padding:3px;isolation:isolate}
+.seg .ind{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:var(--primary);z-index:0;transition:transform var(--motion-panel) var(--spring),width var(--motion-panel) var(--spring);pointer-events:none}
+.seg.noanim .ind{transition:none}
+.seg button{position:relative;z-index:1;min-width:0;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;padding:0 6px}
+.seg button svg{width:18px;height:18px}
+.seg button[aria-pressed=true]{color:var(--on-primary)}
+.seg.wide button{height:40px;font-size:14px}
+
+/* tool bar: ONE segmented control for the 3 tools (single sliding fill), a divider, then 2 outlined toggles with switches */
+.tbar{display:flex;align-items:stretch;gap:8px}
+.seg.tools{flex:2;min-width:0;border-radius:20px;padding:3px}
+.seg.tools .ind{border-radius:17px}
+.seg.tools button{height:56px;border-radius:17px;flex-direction:column;gap:3px;font:var(--text-label);font-size:12px;line-height:14px;padding:0}
+.seg.tools button svg{width:24px;height:24px}
+.vdiv{width:1px;background:var(--outline);margin:8px 0;flex:none}
+.tgs{flex:2;min-width:0;display:flex;gap:6px}
+.tg{flex:1;min-width:0;height:62px;border-radius:18px;border:1.5px solid var(--outline);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font:var(--text-label);font-size:12px;line-height:14px;white-space:nowrap}
+.tg svg{width:20px;height:20px}
+.tg[aria-pressed=true]{border-color:var(--primary);color:var(--text)}
+.tg[aria-pressed=true] svg{color:var(--primary)}
+.sw{width:26px;height:14px;border-radius:7px;background:var(--outline);position:relative;flex:none;transition:background var(--motion-state)}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transform:translateX(12px);transition:transform var(--motion-state) var(--spring)}
+.tg[aria-pressed=true] .sw{background:var(--primary)}
+.tg[aria-pressed=true] .sw::after{transform:translateX(0)}
+
+/* contextual third row */
+.ctx{display:flex;align-items:center;gap:10px;min-height:44px;animation:ctx-in var(--motion-state) ease}
+@keyframes ctx-in{from{opacity:0;transform:translateY(4px)}}
+.ctx .seg{flex:0 0 156px}
+.chip{border:1px solid var(--outline);background:transparent;border-radius:999px;height:40px;padding:0 14px;font-weight:600;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex:none}
+.chip svg{width:19px;height:19px}
+.chip[aria-pressed=true]{background:var(--primary-soft);border-color:var(--primary);color:var(--on-primary-soft)}
+.lbl{font-size:12px;color:var(--muted);flex:none}
+input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-width:0;margin:0;direction:ltr}
+.val{font-size:12px;color:var(--muted);width:24px;text-align:end;flex:none}
+
+/* thumbs */
+#thumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px 4px 3px}
+#thumbs::-webkit-scrollbar{display:none}
+.th{position:relative;flex:none;width:52px;height:52px;border-radius:var(--radius-card);background:var(--surface-3);transition:transform var(--motion-state) var(--spring)}
+.th.in{animation:th-in var(--motion-panel) var(--spring)}
+@keyframes th-in{from{opacity:0;transform:scale(.6)}}
+.th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:inherit}
+.th::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid transparent;transition:border-color var(--motion-state);pointer-events:none}
+.th.sel::after{border-color:var(--primary)}
+.th .badge{position:absolute;bottom:3px;inset-inline-start:3px;min-width:20px;height:20px;border-radius:10px;background:rgb(0 0 0 / .72);color:#fff;font-size:11.5px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.th .badge.z{color:#c3c7e6}
+.th .badge .spin{width:11px;height:11px;border-width:1.5px}
+.th .badge.pop{animation:pop .36s var(--spring)}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.th .rm{position:absolute;top:-6px;inset-inline-end:-6px;width:22px;height:22px;border-radius:50%;background:var(--surface-3);color:var(--text);border:1.5px solid var(--outline);display:grid;place-items:center;animation:pop .3s var(--spring);z-index:2}
+.th .rm svg{width:13px;height:13px}
+.addth{flex:none;width:52px;height:52px;border-radius:var(--radius-card);border:1.5px dashed var(--outline);display:grid;place-items:center;color:var(--primary)}
+
+/* toast */
+#toasts{position:absolute;top:60px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:30}
+.toast{white-space:pre-line;background:rgb(20 22 40 / .94);border:1px solid rgb(255 255 255 / .14);color:#fff;border-radius:var(--radius-card);padding:7px 14px;font:var(--text-label);font-size:13px;line-height:19px;animation:ti var(--motion-state) var(--spring);max-width:90%;text-align:center;box-shadow:var(--shadow)}
+.toast.out{animation:to var(--motion-state) ease forwards}
+@keyframes ti{from{opacity:0;transform:translateY(-12px) scale(.96)}}
+@keyframes to{to{opacity:0;transform:translateY(-10px) scale(.96)}}
+
+/* sheets */
+.sheet-back{position:fixed;inset:0;z-index:40;background:rgb(0 0 0 / .5);display:grid;place-items:end center;padding:var(--space-4);animation:fade var(--motion-panel) ease}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(520px,100%);display:grid;gap:var(--space-3);background:var(--surface);border:1px solid var(--outline-soft);border-radius:var(--radius-panel);padding:var(--space-4);box-shadow:var(--shadow);margin-bottom:max(0px,var(--safe-b));animation:sheet-in var(--motion-panel) var(--spring)}
+@keyframes sheet-in{from{transform:translateY(64px) scale(.97);opacity:0}}
+.sheet-back.closing{animation:fade-out var(--motion-state) ease forwards}
+.sheet-back.closing .sheet{animation:sheet-out var(--motion-state) ease forwards}
+@keyframes fade-out{to{opacity:0}}
+@keyframes sheet-out{to{transform:translateY(48px) scale(.98);opacity:0}}
+.sheet-title{font:var(--text-title);margin:0}
+.sheet .btn{width:100%}
+.sheet .btn.big{padding:16px 22px;font-size:17px}
+.sheet .btn.big svg{width:24px;height:24px}
+.link{color:var(--muted);font-size:14px;text-align:center;padding:8px;text-decoration:underline;text-underline-offset:3px}
+.note{color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;margin:0}
+.setrow{display:grid;gap:8px}
+.setrow .lbl{font-size:13px}
+.progress{height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.progress i{display:block;height:100%;width:0;border-radius:999px;background:var(--primary-grad);transition:width .25s}
+.modal{position:fixed;inset:0;z-index:50;background:rgb(0 0 0 / .6);display:grid;place-items:center;padding:24px;animation:fade var(--motion-panel) ease}
+.modal .sheet{text-align:center}
+/* update toast */
+#updToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:ti var(--motion-state) var(--spring);white-space:nowrap}
+/* processing screen */
+.proc{position:fixed;inset:0;z-index:45;background:var(--bg);display:grid;place-items:center;padding:16px;animation:fade var(--motion-panel) ease}
+.proc.closing{animation:fade-out var(--motion-state) ease forwards;pointer-events:none}
+.proc-card{width:min(420px,100%);display:grid;gap:14px;text-align:center;animation:sheet-in var(--motion-panel) var(--spring)}
+.proc-card h2{margin:0;font:var(--text-title);min-height:28px}
+.proc-brand{font-size:22px;font-weight:800;letter-spacing:.02em;direction:ltr;color:var(--primary)}
+#procGrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-height:42vh;overflow:auto;padding:8px 4px}
+.th.pt.wait img{opacity:.45}
+.th.pt{transition:none}
+@media (min-width:760px){#app{border-inline:1px solid var(--outline-soft)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1 id="brand"></h1>
+    <div id="counter" data-need hidden>
+      <button id="cPrev" aria-label="הקודמת" data-i="chevR"></button>
+      <span id="cText" class="num">0/0</span>
+      <button id="cNext" aria-label="הבאה" data-i="chevL"></button>
+    </div>
+    <button class="hbtn" id="undoBtn" aria-label="ביטול" data-i="undo" data-need disabled hidden></button>
+    <button class="hbtn" id="redoBtn" aria-label="שחזור" data-i="redo" data-need disabled hidden></button>
+    <button class="hbtn" id="gearBtn" aria-label="הגדרות" data-i="tune"></button>
+    <button class="hbtn go" id="shareTop" aria-label="ייצוא" data-i="share" data-need hidden></button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="empty">
+      <button class="btn primary big" id="pickBig"><span data-i="photo" style="display:contents"></span>בחירת תמונות</button>
+      <p>סמנו פנים, אובייקטים ולוחיות רישוי, והטשטוש יתבצע אוטומטית. אפשר לטפל בכמה תמונות ביחד.</p>
+      <div class="priv"><span data-i="lock" style="display:contents"></span>הכול נשאר על המכשיר. התמונות לא נשלחות לשום מקום.</div>
+    </div>
+    <button class="pill" id="zoomReset" hidden><span data-i="fit" style="display:contents"></span>איפוס זום</button>
+    <button class="pill" id="allBtn" hidden></button>
+    <div id="status" hidden><div class="spin"></div><span id="statusText"></span></div>
+    <div id="editBar" hidden>
+      <button id="ebToggle"></button>
+      <button id="ebDel"><span data-i="trash" style="display:contents"></span>מחק</button>
+    </div>
+  </main>
+
+  <section id="dock" hidden>
+    <nav id="thumbs"></nav>
+    <div class="tbar" id="tools" role="group">
+      <div class="seg tools" role="group">
+        <i class="ind"></i>
+        <button class="tool" data-tool="faces" aria-pressed="true"><span data-i="face" style="display:contents"></span>פנים</button>
+        <button class="tool" data-tool="brush" aria-pressed="false"><span data-i="brush" style="display:contents"></span>מברשת</button>
+        </div>
+      <span class="vdiv"></span>
+      <div class="tgs">
+        <button class="tg" id="bgBtn" aria-pressed="false"><span data-i="bg" style="display:contents"></span>רקע<i class="sw"></i></button>
+        <button class="tg" id="plateBtn" aria-pressed="false"><span data-i="car" style="display:contents"></span>לוחיות<i class="sw"></i></button>
+      </div>
+    </div>
+    <div class="ctx" id="styleRow">
+      <div class="seg" id="styles" role="group">
+        <i class="ind"></i>
+        <button data-style="blur" aria-pressed="true">טשטוש</button>
+        <button data-style="pix" aria-pressed="false">פיקסלים</button>
+      </div>
+      <input type="range" id="strength" min="0" max="100" value="60" aria-label="עוצמה">
+      <span class="val num" id="strengthVal">60</span>
+    </div>
+    <div class="ctx" id="modeRow" hidden>
+      <div class="seg" id="bmode" role="group">
+        <i class="ind"></i>
+        <button data-bmode="smart" aria-pressed="true">חכמה</button>
+        <button data-bmode="plain" aria-pressed="false">רגילה</button>
+      </div>
+      <button class="chip" id="eraseBtn" aria-pressed="false"><span data-i="eraser" style="display:contents"></span>מחיקה</button>
+    </div>
+    <div class="ctx" id="sizeRow" hidden>
+      <span class="lbl">גודל</span>
+      <input type="range" id="brushSize" min="10" max="110" value="36" aria-label="גודל מברשת">
+    </div>
+  </section>
+
+  <div id="toasts"></div>
+</div>
+
+<div class="sheet-back" id="exSheet" hidden>
+  <div class="sheet">
+    <h3 class="sheet-title">ייצוא</h3>
+    <div class="seg wide" id="exScope" role="group">
+      <i class="ind"></i>
+      <button data-scope="all" aria-pressed="true" id="exAll">כל התמונות (1)</button>
+      <button data-scope="one" aria-pressed="false">התמונה הזו</button>
+    </div>
+    <button class="btn primary big" id="exDl"><span data-i="download" style="display:contents"></span>הורדה</button>
+    <button class="btn tonal big" id="exShare"><span data-i="share" style="display:contents"></span>שיתוף</button>
+    <p class="note">באיכות מקורית, בלי מיקום</p>
+  </div>
+</div>
+
+<div class="sheet-back" id="gearSheet" hidden>
+  <div class="sheet">
+    <h3 class="sheet-title">הגדרות</h3>
+    <div class="setrow">
+      <span class="lbl">מצב תצוגה</span>
+      <div class="seg wide" id="themeSeg" role="group">
+        <i class="ind"></i>
+        <button data-theme-set="dark" aria-pressed="true"><span data-i="moon" style="display:contents"></span>כהה</button>
+        <button data-theme-set="light" aria-pressed="false"><span data-i="sun" style="display:contents"></span>בהיר</button>
+      </div>
+    </div>
+    <button class="btn tonal" id="bgAll"><span data-i="bg" style="display:contents"></span>החל את מצב הרקע על כל התמונות</button>
+    <button class="btn ghost" id="gearClose">סגירה</button>
+  </div>
+</div>
+
+<div class="proc" id="proc" hidden>
+  <div class="proc-card">
+    <div class="proc-brand">PXIT</div>
+    <h2 id="procTitle">מעבד תמונות</h2>
+    <div class="progress"><i id="procBar"></i></div>
+    <div id="procGrid"></div>
+    <div class="priv"><span data-i="lock" style="display:contents"></span>הכול נשאר על המכשיר</div>
+  </div>
+</div>
+
+<div class="modal" id="prog" hidden>
+  <div class="sheet">
+    <h3 class="sheet-title" id="progTitle">מייצא…</h3>
+    <div class="progress"><i id="progBar"></i></div>
+    <div id="progSub" class="note"></div>
+    <button class="btn primary" id="progShare" hidden>שיתוף</button>
+    <button class="link" id="progDl" hidden>שמירה כקבצים</button>
+    <button class="link" id="progClose" hidden>סגירה</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" multiple hidden>
+<button id="updToast" hidden>גרסה חדשה זמינה — רענון</button>
+
+<script type="module">
+'use strict';
+/* ====================================================================
+   CONFIG
+   ==================================================================== */
+const APP_NAME = 'PXIT';
+const MOCK = new URLSearchParams(location.search).get('mock') === '1';
+
+const ORT_VER = '1.31.1';
+const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist`;
+const HF = 'https://huggingface.co';
+// ONIT's own models, as its site publishes them (web/scripts/copy-assets.mjs): the same files its web app loads.
+const ONIT_BASE = 'https://eladkaufman105.github.io/face-blur/';
+const ORT_PROXY = new URLSearchParams(location.search).get('ortproxy') !== '0'; // ONNX Runtime in its own worker, so the page stays smooth
+const MODELS = {
+  plate:  [`${HF}/morsetechlab/yolov11-license-plate-detection/resolve/main/license-plate-finetune-v1n.onnx`],
+};
+const WORK_MAX = 2048;                  // working copy long side
+const THUMB_PX = 200;
+// Face detection (ONIT's values, shared/detect/detect.json): RetinaFace + YuNet fusion, and YuNet at full size (hybrid mode).
+const RF_THRESHOLD = 0.35, HYBRID_YUNET_THRESHOLD = 0.3, YUNET_NMS = 0.3, DEFAULT_CUT = 0.40;
+const FUSE_IOU = 0.3, FUSE_YUNET_WEIGHT = 0.8, FUSE_YUNET_ONLY = 0.6, FUSE_YUNET_ONLY_SCALE = 0.85, FUSE_NMS = 0.4;
+const FACE_FINE_SIDE = 960, COARSE_SIDE = 480, COARSE_MIN_BOX = 64;   // RetinaFace's fine pass (CPU size) and coarse pass
+const FACE_EXPAND = 1.3;
+const PLATE_TILE_LEVELS = [1, 2];
+const PLATE_CONF = 0.5;
+const PLATE_ASPECT_MIN = 1.0, PLATE_ASPECT_MAX = 6.5;   // width:height of a plausible plate (cars ~1.5-6:1, motorcycles ~1-2:1)
+const EXPORT_QUALITY = 0.95;
+const TAP_MOVE_PX = 8, TAP_MAX_MS = 500, LONG_PRESS_MS = 400;
+const HISTORY_MAX = 60;
+
+document.title = APP_NAME;
+document.getElementById('brand').innerHTML = '<svg class="mk" aria-hidden="true" width="26" height="26" xmlns="http://www.w3.org/2000/svg" viewBox="62 62 372 372"><defs><linearGradient id="bghm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232366"/><stop offset=".6" stop-color="#14173a"/><stop offset="1" stop-color="#0b0d1c"/></linearGradient><linearGradient id="ghm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddcff"/><stop offset="1" stop-color="#5b8cff"/></linearGradient><linearGradient id="vhm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#9b6bff"/></linearGradient><filter id="bhm" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter><filter id="bshm" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter><linearGradient id="vihm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b7fe8"/><stop offset="1" stop-color="#6a5bc4"/></linearGradient><filter id="bchm" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter></defs><g transform="translate(-10,-10)"><rect x="84" y="84" width="252" height="252" rx="64" fill="url(#ghm)"/><clipPath id="cphm"><circle cx="322" cy="332" r="126"/></clipPath><g clip-path="url(#cphm)"><rect x="84" y="84" width="252" height="252" rx="64" fill="url(#ghm)" filter="url(#bshm)"/></g><circle cx="322" cy="332" r="122" fill="url(#vihm)" filter="url(#bchm)" opacity=".88"/></g></svg>' + '<span>' + APP_NAME + '</span>';
+
+/* ====================================================================
+   ICONS
+   ==================================================================== */
+const ICONS = {
+  chevR:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+  chevL:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>',
+  photo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm8 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm-5 10h10c0-2.3-2.2-3.5-5-3.5S7 15.7 7 18z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>',
+  face:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.25 13a1.25 1.25 0 1 1-2.5 0 1.25 1.25 0 0 1 2.5 0zM15 11.75a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm7 .25c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2s10 4.48 10 10zM10.66 4.12C12.06 6.44 14.6 8 17.5 8c.46 0 .91-.05 1.34-.12C17.44 5.56 14.9 4 12 4c-.46 0-.91.05-1.34.12zM4.42 9.47a8.046 8.046 0 0 0 3.66-4.44 8.046 8.046 0 0 0-3.66 4.44zM20 12c0-.78-.12-1.53-.33-2.24-.7.15-1.42.24-2.17.24a10 10 0 0 1-7.76-3.69A10.016 10.016 0 0 1 4 11.86c.01.04 0 .09 0 .14 0 4.41 3.59 8 8 8s8-3.59 8-8z"/></svg>',
+  brush:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37-1.34-1.34a.996.996 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 0 0 0-1.41z"/></svg>',
+  lasso:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4C6.6 4 3 6.2 3 9s3.6 5 8 5c.9 0 1.7-.1 2.5-.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3.2 2.4"/><path d="M9.5 13.8c-.9.8-1.5 1.7-1.5 2.9 0 1.4 1.1 2.4 2.6 2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 10l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>',
+  wand:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.6 10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a.996.996 0 0 0-1.41 0L1.29 18.96a.996.996 0 0 0 0 1.41l2.34 2.34c.39.39 1.02.39 1.41 0L16.7 11.05a.996.996 0 0 0 0-1.41l-2.33-2.35zm-1.03 5.49-2.12-2.12 2.44-2.44 2.12 2.12-2.44 2.44z"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>',
+  redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>',
+  eraser:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4.008 4.008 0 0 1-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l10.6-10.6c.79-.78 2.05-.78 2.83 0zM4.22 15.58l3.54 3.53c.78.79 2.04.79 2.83 0l3.53-3.53-4.95-4.95-4.95 4.95z"/></svg>',
+  bg:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v1c0 .55.45 1 1 1h14c.55 0 1-.45 1-1v-1c0-2.66-5.33-4-8-4z"/></svg>',
+  car:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>',
+  tune:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1s1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71a.996.996 0 0 0-1.41 0L12 10.59 7.11 5.7A.996.996 0 1 0 5.7 7.11L10.59 12 5.7 16.89a.996.996 0 1 0 1.41 1.41L12 13.41l4.89 4.89a.996.996 0 1 0 1.41-1.41L13.41 12l4.89-4.89c.38-.38.38-1.02 0-1.4z"/></svg>',
+  fit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v4h2V5h4V3H5c-1.1 0-2 .9-2 2zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2z"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>',
+  download:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+  eyeoff:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
+};
+function paintIcons(root = document){
+  root.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = ICONS[el.dataset.i] || ''; });
+}
+paintIcons();
+
+
+/* ====================================================================
+   THEME (dark by default; light on request, remembered: ONIT's theme.ts pattern)
+   ==================================================================== */
+const THEME_KEY = 'pxit.theme';
+function applyTheme(v){
+  document.documentElement.dataset.theme = v;
+  document.querySelector('meta[name=theme-color]').setAttribute('content', v === 'dark' ? '#0B0D1C' : '#F7F6FB');
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
+  if (typeof placeAllInd === 'function') placeAllInd(true);
+  try { requestDraw(); } catch {}
+}
+let themeNow = 'dark';
+try { const t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') themeNow = t; } catch {}
+document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
+  themeNow = b.dataset.themeSet;
+  try { localStorage.setItem(THEME_KEY, themeNow); } catch {}
+  applyTheme(themeNow);
+});
+const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+const reduced = () => !!RM.matches;
+// sheets: spring in, fade/slide out
+function showSheet(el){ el.classList.remove('closing'); el.hidden = false; placeAllInd(true); }
+function hideSheet(el){
+  if (el.hidden || el.classList.contains('closing')) return;
+  if (reduced()){ el.hidden = true; return; }
+  el.classList.add('closing');
+  setTimeout(() => { el.hidden = true; el.classList.remove('closing'); }, 200);
+}
+// sliding indicator for segmented controls and the tool bar
+function placeInd(box, instant){
+  const ind = box.querySelector(':scope > .ind'); if (!ind) return;
+  const sel = box.querySelector(':scope > button.tool[aria-pressed=true]') || box.querySelector(':scope > button[aria-pressed=true]');
+  if (!sel || !box.offsetWidth){ ind.style.width = '0'; return; }
+  if (instant || reduced()){ box.classList.add('noanim'); }
+  ind.style.width = sel.offsetWidth + 'px';
+  ind.style.transform = `translateX(${sel.offsetLeft}px)`;
+  if (instant || reduced()){ void ind.offsetWidth; requestAnimationFrame(() => box.classList.remove('noanim')); }
+}
+function placeAllInd(instant){ document.querySelectorAll('.seg,.tbar').forEach(b => placeInd(b, instant)); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => placeInd(e.target, true))); document.querySelectorAll('.seg,.tbar').forEach(b => ro.observe(b)); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeAllInd(true));
+paintIcons(); applyTheme(themeNow);
+
+/* ====================================================================
+   STATE
+   ==================================================================== */
+const S = { style:'blur', strength:60, plates:false, tool:'faces', brush:36, erase:false, ver:0, bmode:'smart' };
+try { if (localStorage.getItem('pxit.bmode') === 'plain') S.bmode = 'plain'; } catch {}
+const paint = () => S.tool === 'brush' && S.bmode === 'plain';       // free paint brush
+const smartOn = () => S.tool === 'brush' && S.bmode === 'smart';     // loop -> object
+const st = { images:[], cur:-1, sel:null };
+let uid = 0;
+const $ = id => document.getElementById(id);
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cur = () => st.images[st.cur] || null;
+const FILTER_OK = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+const tick = () => new Promise(r => setTimeout(r, 0));
+const blurF = px => FILTER_OK ? `blur(${px}px)` : 'none';
+
+/* ====================================================================
+   UI helpers: toast / status
+   ==================================================================== */
+let toastTimer = 0;
+function toast(msg, ms = 2500){
+  const box = $('toasts'); box.textContent = '';
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; box.appendChild(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), reduced() ? 0 : 200); }, ms);
+}
+let statusSrc = new Map();
+function status(key, text){
+  if (text) statusSrc.set(key, text); else statusSrc.delete(key);
+  const last = [...statusSrc.values()].pop();
+  $('status').hidden = !last;
+  if (last) $('statusText').textContent = last;
+  try { ovRender(); } catch {}
+}
+
+/* ====================================================================
+   REGIONS / HISTORY
+   ==================================================================== */
+function newRegion(o){ return Object.assign({ id: ++uid, kind:'ellipse', src:'manual', on:true }, o); }
+function activeRegions(img){ return img.regions.filter(r => r.src !== 'plate' || S.plates); }
+function badgeCount(img){ return activeRegions(img).filter(r => r.on).length; }
+
+function snapshot(img){ return { regions: img.regions.map(r => ({ ...r })), strokes: img.strokes.slice(), bg: img.bg }; }
+function restore(img, s){
+  img.regions = s.regions.map(r => ({ ...r }));
+  img.strokes = s.strokes.slice();
+  img.bg = s.bg;
+  img.gver++; touch(img);
+  if (img.bg && !img.bgMask) enqueue(img, 'bg', true);
+  if (st.sel && !img.regions.find(r => r.id === st.sel)) st.sel = null;
+}
+function pushHistory(img){
+  img.undo.push(snapshot(img));
+  if (img.undo.length > HISTORY_MAX) img.undo.shift();
+  img.redo.length = 0;
+  updateUndoUI();
+}
+function undo(){
+  const img = cur(); if (!img || !img.undo.length) return;
+  img.redo.push(snapshot(img)); restore(img, img.undo.pop()); afterEdit(img);
+}
+function redo(){
+  const img = cur(); if (!img || !img.redo.length) return;
+  img.undo.push(snapshot(img)); restore(img, img.redo.pop()); afterEdit(img);
+}
+function touch(img){ img.ver++; }
+// short crossfade between the previous and the new composite (toggle / add / delete)
+function startFade(img){
+  if (reduced() || !img.comp || img.ckey !== `${img.ver}|${S.ver}`) return;
+  const c = mk(img.comp.width, img.comp.height); c.getContext('2d').drawImage(img.comp, 0, 0);
+  if (img.fade) img.fade.c.width = 0;
+  img.fade = { c, t0: performance.now() };
+}
+function afterEdit(img){ touch(img); updateUndoUI(); updateThumb(img); requestDraw(); }
+function updateUndoUI(){
+  const img = cur();
+  $('undoBtn').disabled = !img || !img.undo.length;
+  $('redoBtn').disabled = !img || !img.redo.length;
+}
+// add auto-detected regions without creating a history step, but keep them through undo/redo
+function addAuto(img, regs){
+  img.regions.push(...regs);
+  for (const h of img.undo) h.regions.push(...regs.map(r => ({ ...r })));
+  for (const h of img.redo) h.regions.push(...regs.map(r => ({ ...r })));
+  touch(img); updateThumb(img); if (img === cur()) requestDraw();
+}
+
+/* ====================================================================
+   IMAGE IMPORT
+   ==================================================================== */
+async function importFiles(files){
+  files = [...files].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|avif|gif|bmp)$/i.test(f.name));
+  if (!files.length) return;
+  ovStart({ total: files.length, verb:'מעבד תמונות', loading:true, openFirst:true });
+  for (let i = 0; i < files.length; i++){
+    const f = files[i];
+    try {
+      const img = await loadImage(f);
+      img.pend.add('faces'); if (S.plates) img.pend.add('plates');
+      st.images.push(img); ovAdd(img);
+      renderChrome();
+      enqueue(img, 'faces'); if (S.plates) enqueue(img, 'plates');
+    } catch (e){
+      console.warn('import failed', f.name, e);
+      toast(`לא ניתן לפתוח: ${f.name}`);
+    }
+    ovRender();
+    await tick();
+  }
+  OV.loading = false; ovRender();
+  renderChrome();
+}
+
+// ---- processing screen: nothing is shown in the editor before it is processed ----
+const OV = { on:false, imgs:[], els:new Map(), loading:false, total:0, verb:'', openFirst:false, first:null, tok:0 };
+function setBadge(b, busy, c){
+  if (busy){ if (!b.querySelector('.spin')) b.innerHTML = '<div class="spin"></div>'; b._busy = true; b.classList.remove('z'); }
+  else {
+    b.textContent = c; b.classList.toggle('z', c === 0);
+    if (b._busy){ b._busy = false; if (!reduced()){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+  }
+}
+function ovStart(o){
+  OV.tok++; Object.assign(OV, { on:true, imgs:[], loading:!!o.loading, total:o.total, verb:o.verb, openFirst:!!o.openFirst, first:null });
+  OV.els.clear(); $('procGrid').textContent = '';
+  const el = $('proc'); el.classList.remove('closing'); el.hidden = false; ovRender();
+}
+function ovAdd(img){
+  OV.imgs.push(img);
+  const d = document.createElement('div'); d.className = 'th pt wait' + (reduced() ? '' : ' in');
+  d.innerHTML = `<img alt="" src="${img.thumb}"><span class="badge"></span>`;
+  $('procGrid').appendChild(d); OV.els.set(img.id, d); if (!OV.first) OV.first = img;
+  setBadge(d.querySelector('.badge'), true, 0);
+  try { d.scrollIntoView({ block:'nearest' }); } catch {}
+}
+function ovTile(img){
+  const d = OV.els.get(img.id); if (!d) return;
+  const busy = img.pend.size > 0;
+  d.classList.toggle('wait', busy); setBadge(d.querySelector('.badge'), busy, badgeCount(img));
+}
+function ovRender(){
+  if (!OV.on) return;
+  const live = OV.imgs.filter(i => st.images.includes(i));
+  const pend = live.filter(i => i.pend.size).length, done = live.length - pend;
+  live.forEach(ovTile);
+  let title, frac;
+  if (OV.loading){ title = `טוען תמונות ${live.length}/${OV.total}`; frac = live.length / Math.max(1, OV.total) * .3; }
+  else if (statusSrc.has('load')){ title = statusSrc.get('load'); frac = .06 + done / Math.max(1, live.length) * .9; }
+  else { title = `${OV.verb} ${Math.min(done + 1, live.length)}/${live.length}`; frac = done / Math.max(1, live.length); }
+  $('procTitle').textContent = title; $('procBar').style.width = Math.max(4, Math.round(frac * 100)) + '%';
+  if (!OV.loading && pend === 0) ovFinish();
+}
+function ovFinish(){
+  OV.on = false; const first = OV.openFirst ? OV.first : null, tok = OV.tok;
+  const el = $('proc');
+  if (reduced()) el.hidden = true; else { el.classList.add('closing'); setTimeout(() => { if (OV.tok === tok){ el.hidden = true; el.classList.remove('closing'); } }, 220); }
+  if (st.images.length){
+    if (st.cur < 0) selectImage(0, 0);
+    else if (first && st.images.includes(first)) selectImage(st.images.indexOf(first), 1);
+  }
+  renderChrome();
+  if (first) setTimeout(maybeFirstHint, 700);
+}
+// start a background job for several images behind the processing screen (no half-applied state is ever visible)
+function runWithOverlay(imgs, kind, verb){
+  imgs = imgs.filter(i => !i.done[kind] && !(kind === 'bg' && i.bgMask));
+  if (!imgs.length) return;
+  ovStart({ total: imgs.length, verb, loading:false, openFirst:false });
+  imgs.forEach(i => { i.pend.add(kind); ovAdd(i); });
+  const c = cur(); imgs.forEach(i => enqueue(i, kind, i === c));
+  ovRender();
+}
+
+async function loadImage(file){
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    const ow = bmp.width, oh = bmp.height;
+    const sc = Math.min(1, WORK_MAX / Math.max(ow, oh));
+    const work = mk(ow * sc, oh * sc);
+    const wc = work.getContext('2d'); wc.imageSmoothingQuality = 'high';
+    wc.drawImage(bmp, 0, 0, work.width, work.height);
+    const ts = THUMB_PX / Math.max(work.width, work.height);
+    const th = mk(work.width * ts, work.height * ts);
+    th.getContext('2d').drawImage(work, 0, 0, th.width, th.height);
+    const thumb = th.toDataURL('image/jpeg', 0.7); th.width = 0;
+    return {
+      id: ++uid, file, name: file.name, type: file.type, ow, oh, work, thumb,
+      regions: [], strokes: [], bg: false, bgMask: null,
+      undo: [], redo: [], ver: 0, gver: 0, comp: null, ckey: '',
+      done: {}, queued: {}, busy: 0, pend: new Set(), medFace: null, _pc: new Map(),
+    };
+  } finally { bmp.close(); }
+}
+
+function removeImage(i){
+  const img = st.images[i]; if (!img) return;
+  st.images.splice(i, 1);
+  img.work.width = 0; if (img.comp) img.comp.width = 0;
+  if (!st.images.length) st.cur = -1;
+  else { if (i < st.cur) st.cur--; st.cur = Math.min(st.cur, st.images.length - 1); }
+  st.sel = null; view.user = false;
+  fitView(); editBarOff(); renderChrome(); requestDraw(); updateUndoUI(); ovRender();
+}
+
+function selectImage(i, dir){
+  if (i < 0 || i >= st.images.length || st.images[i].pend.size) return;
+  const prev = st.cur;
+  if (dir === undefined) dir = prev < 0 ? 0 : (i > prev ? 1 : -1);
+  st.cur = i; st.sel = null; view.user = false; editBarOff();
+  if (dir && !reduced() && cv.animate) cv.animate([{ transform:`translateX(${dir * 56}px)`, opacity:0 }, { transform:'translateX(0)', opacity:1 }], { duration:300, easing:'cubic-bezier(0.3,1.2,0.5,1)' });
+  const img = cur();
+  fitView(); renderChrome(); updateUndoUI(); requestDraw();
+  if (!img.done.faces) enqueue(img, 'faces', true);
+  if (S.plates && !img.done.plates) enqueue(img, 'plates', true);
+  if (img.bg && !img.bgMask) enqueue(img, 'bg', true);
+}
+
+/* ====================================================================
+   BLUR RENDERING (shared by preview and export)
+   ==================================================================== */
+function cellSize(ref, k){
+  const s = S.strength / 100;
+  if (S.style === 'pix') return Math.max(4 * k, ref * (0.05 + 0.10 * s));
+  return Math.max(3 * k, ref * (0.07 + 0.16 * s));
+}
+
+// crop of src [x,y,w,h] -> heavily blurred / pixelated canvas of the same size
+function blurCrop(src, x, y, w, h, c, style){
+  const sw = Math.max(1, Math.round(w / c)), sh = Math.max(1, Math.round(h / c));
+  let a = src, ax = x, ay = y, aw = w, ah = h;
+  while (aw > sw * 2 || ah > sh * 2){
+    const nw = Math.max(sw, Math.ceil(aw / 2)), nh = Math.max(sh, Math.ceil(ah / 2));
+    const n = mk(nw, nh), nc = n.getContext('2d'); nc.imageSmoothingQuality = 'high';
+    nc.drawImage(a, ax, ay, aw, ah, 0, 0, nw, nh);
+    if (a !== src) a.width = 0;
+    a = n; ax = 0; ay = 0; aw = nw; ah = nh;
+  }
+  const small = mk(sw, sh), sc = small.getContext('2d'); sc.imageSmoothingQuality = 'high';
+  sc.drawImage(a, ax, ay, aw, ah, 0, 0, sw, sh);
+  if (a !== src) a.width = 0;
+  const out = mk(w, h), oc = out.getContext('2d');
+  if (style === 'pix'){
+    oc.imageSmoothingEnabled = false; oc.drawImage(small, 0, 0, w, h);
+  } else {
+    oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = 'high';
+    oc.filter = blurF(c * 0.45); oc.drawImage(small, 0, 0, w, h);
+    oc.filter = 'none'; oc.globalCompositeOperation = 'destination-over'; oc.drawImage(small, 0, 0, w, h);
+  }
+  small.width = 0;
+  return out;
+}
+
+function renderItem(src, W, H, r, k, owner){
+  const bx = (r.cx - r.rw) * W, by = (r.cy - r.rh) * H, bw = r.rw * 2 * W, bh = r.rh * 2 * H;
+  if (bw < 1 || bh < 1) return null;
+  const ref = r.kind === 'ellipse' ? Math.min(bw, bh) : Math.max(bw, bh) * (r.kind === 'mask' ? 0.8 : 1);
+  const c = cellSize(ref, k), f = Math.max(1.2 * k, ref * 0.05);
+  const pad = Math.ceil(Math.max(c * 1.5, f * 3, 3));
+  const x0 = Math.max(0, Math.floor(bx - pad)), y0 = Math.max(0, Math.floor(by - pad));
+  const x1 = Math.min(W, Math.ceil(bx + bw + pad)), y1 = Math.min(H, Math.ceil(by + bh + pad));
+  const ow = x1 - x0, oh = y1 - y0; if (ow < 1 || oh < 1) return null;
+  const key = [r.id, r.kind, r.mask ? r.mask.id : 0, Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh), S.style, S.strength, W].join('|');
+  if (owner && owner._pc.has(key)) return owner._pc.get(key);
+
+  const patch = blurCrop(src, x0, y0, ow, oh, c, S.style);
+  const pc = patch.getContext('2d');
+  const shape = mk(ow, oh), sc = shape.getContext('2d'); sc.fillStyle = '#fff';
+  const ex = bx - x0, ey = by - y0;
+  if (r.kind === 'ellipse'){ sc.beginPath(); sc.ellipse(ex + bw / 2, ey + bh / 2, bw / 2, bh / 2, 0, 0, Math.PI * 2); sc.fill(); }
+  else if (r.kind === 'rect'){ sc.fillRect(ex, ey, bw, bh); }
+  else if (r.kind === 'mask'){
+    const d = Math.max(1, ref * 0.025);
+    sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high';
+    for (const [dx, dy] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,d],[d,-d],[-d,-d]]) sc.drawImage(r.mask.c, ex + dx, ey + dy, bw, bh);
+  }
+  const fin = mk(ow, oh), fc = fin.getContext('2d');
+  fc.filter = blurF(f); fc.drawImage(shape, 0, 0);
+  pc.globalCompositeOperation = 'destination-in'; pc.drawImage(fin, 0, 0);
+  shape.width = 0; fin.width = 0;
+  const item = { cv: patch, x: x0, y: y0 };
+  if (owner){
+    if (owner._pc.size > 90){ const first = owner._pc.keys().next().value; owner._pc.get(first).cv.width = 0; owner._pc.delete(first); }
+    owner._pc.set(key, item);
+  }
+  return item;
+}
+
+// brush strokes + background layer, built at the working resolution
+function buildGlobal(img){
+  const hasStrokes = img.strokes.length > 0, hasBg = img.bg && img.bgMask;
+  if (!hasStrokes && !hasBg) return null;
+  const key = `${img.gver}|${S.style}|${S.strength}|${hasBg ? 1 : 0}`;
+  if (img._gk === key && img._go) return img._go;
+  if (img._go) img._go.width = 0;
+  const WW = img.work.width, HH = img.work.height, L = Math.max(WW, HH), k = L / 2048;
+  const cov = mk(WW, HH), cc = cov.getContext('2d');
+  if (hasStrokes){
+    const B = mk(WW, HH), bc = B.getContext('2d');
+    bc.lineCap = bc.lineJoin = 'round'; bc.strokeStyle = bc.fillStyle = '#fff';
+    for (const s of img.strokes){
+      bc.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+      bc.lineWidth = s.r * 2 * L;
+      if (s.p.length === 1){ bc.beginPath(); bc.arc(s.p[0][0] * WW, s.p[0][1] * HH, s.r * L, 0, 6.2832); bc.fill(); }
+      else { bc.beginPath(); s.p.forEach((q, i) => i ? bc.lineTo(q[0] * WW, q[1] * HH) : bc.moveTo(q[0] * WW, q[1] * HH)); bc.stroke(); }
+    }
+    cc.filter = blurF(Math.max(1, L * 0.003)); cc.drawImage(B, 0, 0); cc.filter = 'none'; B.width = 0;
+  }
+  if (hasBg){
+    const inv = mk(WW, HH), ic = inv.getContext('2d');
+    ic.fillStyle = '#fff'; ic.fillRect(0, 0, WW, HH);
+    ic.globalCompositeOperation = 'destination-out'; ic.imageSmoothingQuality = 'high';
+    ic.filter = blurF(Math.max(1, L * 0.004));
+    const d = L * 0.003;
+    for (const [dx, dy] of [[0,0],[d,0],[-d,0],[0,d],[0,-d]]) ic.drawImage(img.bgMask, dx, dy, WW, HH);
+    cc.drawImage(inv, 0, 0); inv.width = 0;
+  }
+  const gkey = `${S.style}|${S.strength}`;
+  if (img._gbk !== gkey || !img._gb){
+    if (img._gb) img._gb.width = 0;
+    img._gb = blurCrop(img.work, 0, 0, WW, HH, cellSize(L * 0.12, k), S.style); img._gbk = gkey;
+  }
+  const res = mk(WW, HH), rc = res.getContext('2d');
+  rc.drawImage(img._gb, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(cov, 0, 0);
+  cov.width = 0;
+  img._go = res; img._gk = key;
+  return res;
+}
+
+// draws original + blur on octx. If src === octx.canvas (export) patches are computed before anything is overwritten.
+function composeInto(octx, src, W, H, img, useCache){
+  const k = Math.max(W, H) / 2048;
+  const patches = activeRegions(img).filter(r => r.on).map(r => renderItem(src, W, H, r, k, useCache ? img : null)).filter(Boolean);
+  const go = buildGlobal(img);
+  if (src !== octx.canvas) octx.drawImage(src, 0, 0, W, H);
+  if (go){ octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high'; octx.drawImage(go, 0, 0, W, H); }
+  for (const p of patches) octx.drawImage(p.cv, p.x, p.y);
+  if (!useCache) patches.forEach(p => { p.cv.width = 0; });
+}
+
+function recompose(img){
+  const W = img.work.width, H = img.work.height;
+  if (!img.comp) img.comp = mk(W, H);
+  composeInto(img.comp.getContext('2d'), img.work, W, H, img, true);
+  img.ckey = `${img.ver}|${S.ver}`;
+}
+
+/* ====================================================================
+   VIEW (zoom / pan / draw)
+   ==================================================================== */
+const cv = $('view'), vctx = cv.getContext('2d');
+const view = { s:1, tx:0, ty:0, fit:1, user:false, w:0, h:0, dpr:1 };
+let hover = null, liveStroke = null, liveLasso = null, drawQueued = false, swipeDx = 0;
+
+function resizeView(){
+  const r = $('stage').getBoundingClientRect();
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.w = r.width; view.h = r.height;
+  cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr);
+  fitView(); requestDraw();
+}
+function fitView(){
+  const img = cur(); if (!img || !view.w) return;
+  const W = img.work.width, H = img.work.height;
+  view.fit = Math.min(view.w / W, view.h / H) * 0.98;
+  if (!view.user){ view.s = view.fit; view.tx = (view.w - W * view.s) / 2; view.ty = (view.h - H * view.s) / 2; }
+  clampView();
+  $('zoomReset').hidden = !(view.s > view.fit * 1.05);
+}
+function clampView(){
+  const img = cur(); if (!img) return;
+  const W = img.work.width * view.s, H = img.work.height * view.s;
+  // never let the image edges move inside the viewport; smaller than the viewport = centered
+  view.tx = W <= view.w ? (view.w - W) / 2 : clamp(view.tx, view.w - W, 0);
+  view.ty = H <= view.h ? (view.h - H) / 2 : clamp(view.ty, view.h - H, 0);
+}
+let vAnim = 0;
+// spring back to the fitted, centered view
+function animateToFit(){
+  const img = cur(); if (!img) return; vAnim++;
+  const W = img.work.width, H = img.work.height, fs = view.fit;
+  const tx1 = (view.w - W * fs) / 2, ty1 = (view.h - H * fs) / 2;
+  if (reduced() || (Math.abs(view.s - fs) < 1e-4 && Math.abs(view.tx - tx1) < .5 && Math.abs(view.ty - ty1) < .5)){ view.user = false; fitView(); requestDraw(); return; }
+  const a = { s:view.s, tx:view.tx, ty:view.ty }, t0 = performance.now(), id = vAnim;
+  const step = () => {
+    if (id !== vAnim) return;
+    const p = Math.min(1, (performance.now() - t0) / 360), c1 = 1.1, e = 1 + (c1 + 1) * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+    view.s = a.s + (fs - a.s) * e; view.tx = a.tx + (tx1 - a.tx) * e; view.ty = a.ty + (ty1 - a.ty) * e;
+    if (p < 1){ draw(); requestAnimationFrame(step); } else { view.user = false; fitView(); $('zoomReset').hidden = true; requestDraw(); }
+  };
+  requestAnimationFrame(step);
+}
+function zoomAt(px, py, ns){
+  vAnim++;
+  ns = clamp(ns, view.fit, view.fit * 14);
+  const ix = (px - view.tx) / view.s, iy = (py - view.ty) / view.s;
+  view.s = ns; view.tx = px - ix * ns; view.ty = py - iy * ns; view.user = ns > view.fit * 1.001;
+  clampView(); $('zoomReset').hidden = !(view.s > view.fit * 1.05);
+  if (ns <= view.fit * 1.02) settleSoon(); else requestDraw();
+}
+let settleT = 0;
+function settleSoon(){ requestDraw(); clearTimeout(settleT); settleT = setTimeout(animateToFit, 120); }
+function resetZoom(){ animateToFit(); }
+function toImg(px, py){ return [(px - view.tx) / view.s, (py - view.ty) / view.s]; }
+
+function requestDraw(){
+  if (drawQueued) return; drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; draw(); });
+}
+
+function regionBox(r, img){
+  const W = img.work.width, H = img.work.height;
+  return { x0: view.tx + (r.cx - r.rw) * W * view.s, y0: view.ty + (r.cy - r.rh) * H * view.s,
+           x1: view.tx + (r.cx + r.rw) * W * view.s, y1: view.ty + (r.cy + r.rh) * H * view.s };
+}
+const EYE_OFF = new Path2D('M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z');
+// floating bar above the region being edited (DOM, so it gets real buttons)
+let barFor = null;
+function editBarOff(){ $('editBar').hidden = true; barFor = null; }
+function positionEditBar(img, r){
+  const bar = $('editBar');
+  if (!r){ if (!bar.hidden) editBarOff(); return; }
+  const b = regionBox(r, img);
+  if (barFor !== r.id){ barFor = r.id; bar.hidden = false; bar.innerHTML = ''; mkBar(bar, r); }
+  const md = $('ebMode'); if (md){ const k = r.mode; if (md.dataset.k !== k){ md.dataset.k = k; md.innerHTML = ICONS.lasso + (k === 'full' ? 'חכם' : 'כל ההקפה'); } }
+  const tg = $('ebToggle'), key = r.on ? '1' : '0';
+  if (tg.dataset.k !== key){ tg.dataset.k = key; tg.innerHTML = (r.on ? ICONS.eyeoff : ICONS.eye) + (r.on ? 'הצג' : 'טשטש'); }
+  const bw = bar.offsetWidth || 168, bh = bar.offsetHeight || 46;
+  let x = (b.x0 + b.x1) / 2 - bw / 2, y = b.y0 - bh - 14;
+  if (y < 6) y = Math.min(b.y1 + 14, view.h - bh - 6);
+  bar.style.left = clamp(x, 6, view.w - bw - 6) + 'px'; bar.style.top = clamp(y, 6, view.h - bh - 6) + 'px';
+}
+function mkBar(bar, r){
+  const t = document.createElement('button'); t.id = 'ebToggle';
+  const d = document.createElement('button'); d.id = 'ebDel'; d.innerHTML = ICONS.trash + 'מחק';
+  t.onclick = () => { const img = cur(); const q = img && img.regions.find(z => z.id === st.sel); if (q) toggleRegion(img, q, true); };
+  d.onclick = () => { const img = cur(); const q = img && img.regions.find(z => z.id === st.sel); if (q) deleteRegion(q); };
+  bar.append(t);
+  if (r.smart){ const m = document.createElement('button'); m.id = 'ebMode'; m.onclick = () => { const img = cur(); const q = img && img.regions.find(z => z.id === st.sel); if (q) toggleSmartMode(img, q); }; bar.append(m); }
+  bar.append(d);
+}
+function corners(b){ return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]]; }
+function draw(){
+  const img = cur();
+  const c = vctx; c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  c.clearRect(0, 0, view.w, view.h);
+  if (!img) return;
+  if (img.ckey !== `${img.ver}|${S.ver}`) recompose(img);
+  const W = img.work.width, H = img.work.height, now = performance.now();
+  let animating = false;
+  c.save(); c.translate(view.tx, view.ty); c.scale(view.s, view.s);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if (img.fade){
+    const p = (now - img.fade.t0) / 220;
+    if (p >= 1){ img.fade.c.width = 0; img.fade = null; c.drawImage(img.comp, 0, 0); }
+    else { c.drawImage(img.fade.c, 0, 0); c.globalAlpha = p * p * (3 - 2 * p); c.drawImage(img.comp, 0, 0); c.globalAlpha = 1; animating = true; }
+  } else c.drawImage(img.comp, 0, 0);
+  c.restore();
+
+  // region outlines: ON = thin solid accent line, OFF = dashed light line + crossed-eye badge
+  if (!paint()){
+    const acc = themeNow === 'dark' ? '#3ddcff' : '#0086a6';
+    for (const r of activeRegions(img)){
+      const b = regionBox(r, img);
+      if (b.x1 < 0 || b.y1 < 0 || b.x0 > view.w || b.y0 > view.h) continue;
+      const editing = r.id === st.sel;
+      let k = 1;
+      if (!reduced()){
+        if (r.pop){ const p = (now - r.pop) / 300; if (p >= 1) r.pop = 0; else { k *= 1 + 0.16 * Math.sin(p * Math.PI); animating = true; } }
+        if (r.born){ const p = (now - r.born) / 340; if (p >= 1) r.born = 0; else { const e = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2); k *= Math.max(.05, e); animating = true; } }
+      }
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2 * k, hh = (b.y1 - b.y0) / 2 * k;
+      c.lineWidth = editing ? 2.5 : 1.5;
+      c.strokeStyle = r.on ? acc : 'rgba(255,255,255,.9)';
+      c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = r.on ? 0 : 3;
+      c.setLineDash(r.on ? [] : [6, 5]);
+      if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, 0, 0, 6.2832); c.stroke(); }
+      else if (r.kind === 'rect'){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
+      else if (r.kind === 'mask' && (!r.on || editing)){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
+      c.setLineDash([]); c.shadowBlur = 0;
+      if (!r.on){
+        const br = clamp(Math.min(hw, hh) * 0.55, 7, 11);
+        if (Math.min(hw, hh) >= 9){
+          const bx = cx, by = cy - hh;
+          c.beginPath(); c.arc(bx, by, br, 0, 6.2832); c.fillStyle = 'rgba(16,18,34,.92)'; c.fill();
+          c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke();
+          c.save(); c.translate(bx - br * .62, by - br * .62); c.scale(br * 1.24 / 24, br * 1.24 / 24); c.fillStyle = '#fff'; c.fill(EYE_OFF); c.restore();
+        }
+      }
+    }
+    // edit mode: finger-sized resize handles
+    const r = img.regions.find(q => q.id === st.sel);
+    if (r && activeRegions(img).includes(r)){
+      const b = regionBox(r, img);
+      c.strokeStyle = acc; c.lineWidth = 1; c.setLineDash([3, 4]);
+      c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.setLineDash([]);
+      if (r.kind !== 'mask'){
+        const hr = clamp(0.18 * Math.min(b.x1 - b.x0, b.y1 - b.y0), 5.5, 9);
+        for (const [x, y] of corners(b)){
+          c.beginPath(); c.arc(x, y, hr, 0, 6.2832); c.fillStyle = '#fff'; c.fill();
+          c.lineWidth = 3; c.strokeStyle = acc; c.stroke();
+        }
+      }
+    }
+    positionEditBar(img, r && activeRegions(img).includes(r) ? r : null);
+  } else positionEditBar(img, null);
+  if (liveLasso && liveLasso.p.length > 1){
+    const acc = themeNow === 'dark' ? '#3ddcff' : '#0086a6';
+    c.beginPath(); liveLasso.p.forEach((q, i) => { const X = view.tx + q[0] * W * view.s, Y = view.ty + q[1] * H * view.s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    c.closePath(); c.fillStyle = themeNow === 'dark' ? 'rgba(61,220,255,.18)' : 'rgba(0,134,166,.16)'; c.fill();
+    c.lineJoin = c.lineCap = 'round';
+    c.setLineDash([]); c.lineWidth = 4.5; c.strokeStyle = 'rgba(0,0,0,.35)'; c.stroke();
+    c.setLineDash([9, 7]); c.lineDashOffset = reduced() ? 0 : -((now / 30) % 16); c.lineWidth = 2.5; c.strokeStyle = acc; c.stroke();
+    c.setLineDash([]); c.lineDashOffset = 0; animating = true;
+  }
+  refreshAllBtn();
+  if (animating) requestDraw();
+  // brush live stroke + cursor
+  if (paint()){
+    if (liveStroke){
+      c.save(); c.translate(view.tx, view.ty); c.scale(view.s, view.s);
+      c.lineCap = c.lineJoin = 'round';
+      c.strokeStyle = c.fillStyle = liveStroke.e ? 'rgba(255,107,107,.45)' : 'rgba(61,220,255,.45)';
+      const L = Math.max(W, H);
+      c.lineWidth = liveStroke.r * 2 * L;
+      if (liveStroke.p.length === 1){ c.beginPath(); c.arc(liveStroke.p[0][0] * W, liveStroke.p[0][1] * H, liveStroke.r * L, 0, 6.2832); c.fill(); }
+      else { c.beginPath(); liveStroke.p.forEach((q, i) => i ? c.lineTo(q[0] * W, q[1] * H) : c.moveTo(q[0] * W, q[1] * H)); c.stroke(); }
+      c.restore();
+    }
+    if (hover){
+      c.beginPath(); c.arc(hover[0], hover[1], S.brush / 2, 0, 6.2832);
+      c.lineWidth = 1.5; c.strokeStyle = S.erase ? '#ff8a8a' : '#fff'; c.stroke();
+    }
+  }
+}
+
+/* ====================================================================
+   HIT TESTING
+   ==================================================================== */
+function maskAlphaAt(r, nx, ny){
+  const m = r.mask; if (!m.cx){ m.cx = m.c.getContext('2d', { willReadFrequently:true }); }
+  const u = (nx - (r.cx - r.rw)) / (2 * r.rw), v = (ny - (r.cy - r.rh)) / (2 * r.rh);
+  if (u < 0 || v < 0 || u >= 1 || v >= 1) return 0;
+  return m.cx.getImageData(Math.floor(u * m.c.width), Math.floor(v * m.c.height), 1, 1).data[3];
+}
+function hitRegion(img, px, py){
+  const W = img.work.width, H = img.work.height;
+  const [ix, iy] = toImg(px, py); const nx = ix / W, ny = iy / H;
+  const pick = tol => {
+    const tolx = tol / view.s / W, toly = tol / view.s / H;
+    let best = null, bestA = Infinity;
+    for (const r of activeRegions(img)){
+      let hit = false;
+      if (r.kind === 'ellipse'){
+        const dx = (nx - r.cx) / (r.rw + tolx), dy = (ny - r.cy) / (r.rh + toly); hit = dx * dx + dy * dy <= 1;
+      } else if (r.kind === 'rect'){
+        hit = Math.abs(nx - r.cx) <= r.rw + tolx && Math.abs(ny - r.cy) <= r.rh + toly;
+      } else if (Math.abs(nx - r.cx) <= r.rw + tolx && Math.abs(ny - r.cy) <= r.rh + toly){
+        hit = maskAlphaAt(r, nx, ny) > 40 || (tol > 0 && [[8,0],[-8,0],[0,8],[0,-8]].some(([ox, oy]) => maskAlphaAt(r, nx + ox / view.s / W, ny + oy / view.s / H) > 40));
+      }
+      if (hit){ const a = r.rw * r.rh; if (a <= bestA){ best = r; bestA = a; } }
+    }
+    return best;
+  };
+  return pick(0) || pick(14);
+}
+function hitHandle(img, px, py){
+  const r = img.regions.find(q => q.id === st.sel);
+  if (!r || !activeRegions(img).includes(r) || paint() || r.kind === 'mask') return null;
+  const b = regionBox(r, img);
+  const cs = corners(b); let bi = -1;
+  let bd = clamp(0.5 * Math.min(b.x1 - b.x0, b.y1 - b.y0), 16, 28);   // finger-sized (>= 32px target)
+  cs.forEach(([x, y], i) => { const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; bi = i; } });
+  return bi >= 0 ? { r, type:'resize', corner: bi } : null;
+}
+
+/* ====================================================================
+   GESTURES
+   ==================================================================== */
+const stage = $('stage');
+const ptrs = new Map();
+let G = null, pinch = null;
+
+function local(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  if (!cur()) return;
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  vAnim++;
+  const [x, y] = local(e);
+  ptrs.set(e.pointerId, { x, y });
+  if (ptrs.size === 1) startSingle(x, y);
+  else if (ptrs.size === 2){ cancelSingle(); startPinch(); }
+  e.preventDefault();
+});
+stage.addEventListener('pointermove', e => {
+  const [x, y] = local(e);
+  if (!ptrs.has(e.pointerId)){
+    if (paint() && e.pointerType === 'mouse'){ hover = [x, y]; requestDraw(); }
+    return;
+  }
+  ptrs.get(e.pointerId).x = x; ptrs.get(e.pointerId).y = y;
+  if (pinch && ptrs.size >= 2) movePinch(); else if (G && ptrs.size === 1) moveSingle(x, y);
+  e.preventDefault();
+});
+function endPointer(e, cancel){
+  if (!ptrs.has(e.pointerId)) return;
+  const [x, y] = local(e);
+  ptrs.delete(e.pointerId);
+  if (pinch){ if (ptrs.size < 2){ pinch = null; G = { mode:'none' }; settleZoom(); } return; }
+  if (G && ptrs.size === 0) endSingle(x, y, cancel);
+}
+stage.addEventListener('pointerup', e => endPointer(e, false));
+stage.addEventListener('pointercancel', e => endPointer(e, true));
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size){ hover = null; requestDraw(); } });
+stage.addEventListener('wheel', e => {
+  if (!cur()) return; e.preventDefault();
+  const [x, y] = local(e); zoomAt(x, y, view.s * Math.exp(-e.deltaY * 0.0016));
+}, { passive:false });
+
+function startSingle(x, y){
+  const img = cur();
+  G = { mode:'pending', x0:x, y0:y, lx:x, ly:y, t0:performance.now(), moved:false, target:null, handle:null };
+  if (paint()){ G.mode = 'brush'; G.stroke = null; return; }
+  G.smart = smartOn();
+  G.handle = hitHandle(img, x, y);
+  if (G.handle){ G.mode = 'handle'; return; }
+  G.target = hitRegion(img, x, y);
+  if (G.target){
+    const g = G, tgt = G.target;
+    g.lp = setTimeout(() => {   // long press: edit mode
+      if (G !== g || g.mode !== 'pending' || g.moved) return;
+      g.mode = 'long'; st.sel = tgt.id; tgt.pop = performance.now(); try { navigator.vibrate && navigator.vibrate(15); } catch {}
+      requestDraw();
+    }, LONG_PRESS_MS);
+  }
+}
+function cancelSingle(){
+  if (G && G.mode === 'lasso'){ liveLasso = null; }
+  if (G && G.lp) clearTimeout(G.lp);
+  if (G && G.mode === 'brush'){ liveStroke = null; }
+  if (G && G.swiping){ cv.style.transform = ''; }
+  G = null; requestDraw();
+}
+function brushRadiusNorm(img){ return (S.brush / 2) / view.s / Math.max(img.work.width, img.work.height); }
+
+function moveSingle(x, y){
+  const img = cur(), W = img.work.width, H = img.work.height;
+  const dx = x - G.lx, dy = y - G.ly;
+  const dist = Math.hypot(x - G.x0, y - G.y0);
+  if (G.mode === 'brush'){
+    const [ix, iy] = toImg(x, y);
+    if (!G.stroke){
+      if (dist < 3) return;
+      const [sx, sy] = toImg(G.x0, G.y0);
+      G.stroke = { e: S.erase ? 1 : 0, r: brushRadiusNorm(img), p: [[sx / W, sy / H]] }; liveStroke = G.stroke;
+    }
+    const last = G.stroke.p[G.stroke.p.length - 1];
+    if (Math.hypot((ix / W - last[0]) * W, (iy / H - last[1]) * H) * view.s >= 2){ G.stroke.p.push([ix / W, iy / H]); requestDraw(); }
+    G.lx = x; G.ly = y; return;
+  }
+  if (G.mode === 'pending' && dist > TAP_MOVE_PX){
+    G.moved = true; if (G.lp) clearTimeout(G.lp);
+    if (G.smart && !(G.target && st.sel === G.target.id)){
+      G.mode = 'lasso'; const [sx, sy] = toImg(G.x0, G.y0); liveLasso = { p:[[sx / W, sy / H]] }; requestDraw();
+    } else if (G.target && !paint()){
+      G.mode = 'move'; pushHistory(img); G.pushed = true;
+    } else if (view.s > view.fit * 1.05){ G.mode = 'pan'; }
+    else { G.mode = 'swipe'; G.swiping = true; }
+  }
+  if (G.mode === 'handle' && dist > TAP_MOVE_PX && G.handle.type === 'resize' && !G.pushed){ pushHistory(img); G.pushed = true; G.moved = true; }
+  if (G.mode === 'handle' && dist > TAP_MOVE_PX) G.moved = true;
+  if (G.mode === 'long' && dist > TAP_MOVE_PX){ G.mode = 'move'; G.moved = true; pushHistory(img); G.pushed = true; }
+  if (G.mode === 'lasso'){
+    const [ix, iy] = toImg(x, y), last = liveLasso.p[liveLasso.p.length - 1];
+    if (Math.hypot((ix / W - last[0]) * W, (iy / H - last[1]) * H) * view.s >= 3){ liveLasso.p.push([clamp(ix / W, 0, 1), clamp(iy / H, 0, 1)]); requestDraw(); }
+    G.lx = x; G.ly = y; return;
+  }
+  if (G.mode === 'move'){
+    const r = G.target; r.cx += dx / view.s / W; r.cy += dy / view.s / H; touch(img); requestDraw();
+  } else if (G.mode === 'handle' && G.handle.type === 'resize' && G.pushed){
+    const r = G.handle.r, [ix, iy] = toImg(x, y), px = ix / W, py = iy / H;
+    const x0 = r.cx - r.rw, x1 = r.cx + r.rw, y0 = r.cy - r.rh, y1 = r.cy + r.rh;
+    const fx = [x1, x0, x0, x1][G.handle.corner], fy = [y1, y1, y0, y0][G.handle.corner];
+    const minx = 8 / W, miny = 8 / H;
+    let nx0 = Math.min(fx, px), nx1 = Math.max(fx, px), ny0 = Math.min(fy, py), ny1 = Math.max(fy, py);
+    if (nx1 - nx0 < minx){ if (px < fx) nx0 = fx - minx; else nx1 = fx + minx; }
+    if (ny1 - ny0 < miny){ if (py < fy) ny0 = fy - miny; else ny1 = fy + miny; }
+    r.cx = (nx0 + nx1) / 2; r.cy = (ny0 + ny1) / 2; r.rw = (nx1 - nx0) / 2; r.rh = (ny1 - ny0) / 2; touch(img); requestDraw();
+  } else if (G.mode === 'pan'){
+    view.tx += dx; view.ty += dy; view.user = true; clampView(); requestDraw();
+  } else if (G.mode === 'swipe'){
+    swipeDx = x - G.x0; cv.style.transform = `translateX(${swipeDx * 0.35}px)`; cv.style.opacity = String(1 - Math.min(.35, Math.abs(swipeDx) / 600));
+  }
+  G.lx = x; G.ly = y;
+}
+
+function endSingle(x, y, cancel){
+  const img = cur(); const g = G; G = null; if (g && g.lp) clearTimeout(g.lp);
+  if (!g || !img) return;
+  if (g.mode === 'brush'){
+    if (cancel){ liveStroke = null; requestDraw(); return; }
+    let s = g.stroke;
+    if (!s){ // tap = dot
+      const [ix, iy] = toImg(g.x0, g.y0);
+      s = { e: S.erase ? 1 : 0, r: brushRadiusNorm(img), p: [[ix / img.work.width, iy / img.work.height]] };
+    }
+    liveStroke = null;
+    pushHistory(img); img.strokes.push(s); img.gver++; afterEdit(img); return;
+  }
+  if (g.mode === 'lasso'){
+    const pts = liveLasso && liveLasso.p; liveLasso = null; requestDraw();
+    if (!cancel && pts && pts.length >= 6) finishLasso(img, pts);
+    return;
+  }
+  if (g.mode === 'swipe'){
+    cv.style.transform = ''; cv.style.opacity = '';
+    const dx = x - g.x0, dy = y - g.y0;
+    if (!cancel && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5){ go(dx < 0 ? 1 : -1); }
+    swipeDx = 0; return;
+  }
+  if (cancel) return;
+  if (g.mode === 'long') return;
+  if (g.mode === 'pending' && !g.moved && performance.now() - g.t0 < TAP_MAX_MS) tap(g.x0, g.y0, g.target);
+  if (g.pushed) afterEdit(img);
+}
+
+function toggleRegion(img, r, keepEdit){
+  pushHistory(img); startFade(img); r.on = !r.on; r.pop = performance.now();
+  if (!keepEdit) st.sel = null;
+  try { navigator.vibrate && navigator.vibrate(10); } catch {}
+  afterEdit(img);
+}
+let lastTap = { t:0, x:0, y:0, hist:-1 };
+function tap(x, y, target){
+  const img = cur(); const W = img.work.width, H = img.work.height;
+  const now = performance.now(), dbl = view.s > view.fit * 1.05 && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
+  if (dbl){   // double tap while zoomed: undo what the first tap did, spring back to fit
+    if (lastTap.hist >= 0 && img.undo.length === lastTap.hist + 1) undo();
+    lastTap.t = 0; animateToFit(); return;
+  }
+  const before = img.undo.length;
+  tap1(x, y, target);
+  lastTap = { t: now, x, y, hist: img.undo.length > before ? before : -1 };
+}
+function tap1(x, y, target){
+  const img = cur(); const W = img.work.width, H = img.work.height;
+  if (st.sel){   // edit mode: tapping the region itself toggles it, tapping anywhere else only leaves edit mode
+    const was = st.sel;
+    if (target && target.id === was){ toggleRegion(img, target, true); return; }
+    st.sel = null; editBarOff(); requestDraw(); return;
+  }
+  if (target){ toggleRegion(img, target, false); return; }
+  const [ix, iy] = toImg(x, y);
+  if (ix < 0 || iy < 0 || ix > W || iy > H) return;
+  let rw, rh;
+  if (img.medFace){ rw = img.medFace[0]; rh = img.medFace[1]; }
+  else { const px = 0.05 * Math.min(W, H); rw = px / W; rh = px / H; }
+  pushHistory(img); startFade(img);
+  const r = newRegion({ cx: ix / W, cy: iy / H, rw, rh }); r.born = performance.now();
+  img.regions.push(r);
+  try { navigator.vibrate && navigator.vibrate(10); } catch {}
+  afterEdit(img);
+}
+function deleteRegion(r){
+  const img = cur(); pushHistory(img); startFade(img);
+  img.regions = img.regions.filter(q => q !== r); st.sel = null; editBarOff(); afterEdit(img);
+}
+function setAll(on){
+  const img = cur(); if (!img) return;
+  const rs = activeRegions(img).filter(r => r.on !== on); if (!rs.length) return;
+  pushHistory(img); startFade(img); const t = performance.now();
+  rs.forEach(r => { r.on = on; r.pop = t; }); st.sel = null; editBarOff();
+  try { navigator.vibrate && navigator.vibrate(10); } catch {}
+  afterEdit(img);
+}
+
+function startPinch(){
+  const [a, b] = [...ptrs.values()];
+  pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx0: (a.x + b.x) / 2, cy0: (a.y + b.y) / 2, s0: view.s, tx0: view.tx, ty0: view.ty };
+}
+function movePinch(){
+  const [a, b] = [...ptrs.values()];
+  const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  vAnim++; clearTimeout(settleT);
+  const ns = clamp(pinch.s0 * d / pinch.d0, view.fit * 0.75, view.fit * 14);
+  const ix = (pinch.cx0 - pinch.tx0) / pinch.s0, iy = (pinch.cy0 - pinch.ty0) / pinch.s0;
+  view.s = ns; view.tx = cx - ix * ns; view.ty = cy - iy * ns; view.user = ns > view.fit * 1.001;
+  clampView(); $('zoomReset').hidden = !(view.s > view.fit * 1.05); requestDraw();
+}
+function settleZoom(){ if (view.s <= view.fit * 1.03) animateToFit(); else { clampView(); requestDraw(); } }
+
+function go(d){ const n = st.cur + d; if (n >= 0 && n < st.images.length) selectImage(n, d); }
+
+/* ====================================================================
+   JOB QUEUE (sequential background processing)
+   ==================================================================== */
+const Q = { jobs:[], running:false, waiters:[], prog:{ faces:{d:0,t:0}, plates:{d:0,t:0}, bg:{d:0,t:0} }, found:{ faces:0, imgs:0 } };
+function enqueue(img, kind, front){
+  if (img.done[kind] || img.queued[kind]) { if (front) { const i = Q.jobs.findIndex(j => j.img === img && j.kind === kind); if (i > 0){ Q.jobs.unshift(...Q.jobs.splice(i, 1)); } } return; }
+  img.queued[kind] = true; Q.prog[kind].t++;
+  const j = { img, kind };
+  front ? Q.jobs.unshift(j) : Q.jobs.push(j);
+  updateThumb(img); pump();
+}
+const LABEL = { faces:'מזהה פנים', plates:'מזהה לוחיות', bg:'מזהה אנשים לרקע' };
+async function pump(){
+  if (Q.running) return; Q.running = true;
+  while (Q.jobs.length){
+    const j = Q.jobs.shift(); const { img, kind } = j; const P = Q.prog[kind];
+    if (!st.images.includes(img) || (kind === 'plates' && !S.plates) || (kind === 'bg' && !img.bg)){ img.queued[kind] = false; img.pend.delete(kind); P.t--; updateThumb(img); ovRender(); continue; }
+    img.busy++; updateThumb(img);
+    status('job', `${LABEL[kind]}… ${P.d + 1}/${P.t}`);
+    await tick();
+    try { await runJob(img, kind); img.done[kind] = true; }
+    catch (e){
+      console.error('job failed', kind, e);
+      // drop the rest of this kind so the user sees one message, not one per image
+      for (const q of Q.jobs.filter(q => q.kind === kind)){ q.img.queued[kind] = false; q.img.pend.delete(kind); updateThumb(q.img); }
+      Q.jobs = Q.jobs.filter(q => q.kind !== kind); P.t = P.d + 1; Q.found = { faces:0, imgs:0 };
+      if (kind === 'plates'){ S.plates = false; toast('זיהוי לוחיות לא זמין כרגע. בדקו חיבור לאינטרנט.'); syncControls(); }
+      else if (kind === 'bg'){ img.bg = false; img.gver++; touch(img); toast('לא הצלחנו לטעון את מודל זיהוי האנשים. בדקו חיבור לאינטרנט.'); syncControls(); }
+      else toast('לא הצלחנו לטעון את מודל זיהוי הפנים. בדקו חיבור לאינטרנט. אפשר לסמן פנים ידנית.', 4500);
+    }
+    img.busy--; img.queued[kind] = false; img.pend.delete(kind); P.d++;
+    if (!Q.jobs.some(q => q.kind === kind)){
+      if (kind === 'faces' && Q.found.imgs){ toast(Q.found.imgs === 1 ? `נמצאו ${Q.found.faces} פנים` : `נמצאו ${Q.found.faces} פנים ב-${Q.found.imgs} תמונות`); Q.found = { faces:0, imgs:0 }; }
+      if (kind === 'plates' && Q.found.plates !== undefined){ toast(Q.found.plates ? `נמצאו ${Q.found.plates} לוחיות` : 'לא נמצאו לוחיות'); delete Q.found.plates; }
+      P.d = 0; P.t = 0;
+    }
+    updateThumb(img); status('job', null); ovRender();
+    if (Q.jobs.length){ const n = Q.jobs[0], PP = Q.prog[n.kind]; status('job', `${LABEL[n.kind]}… ${PP.d + 1}/${PP.t}`); }
+    requestDraw();
+  }
+  Q.running = false;
+  const w = Q.waiters; Q.waiters = []; w.forEach(f => f());
+}
+function whenIdle(){ return (!Q.running && !Q.jobs.length) ? Promise.resolve() : new Promise(r => Q.waiters.push(r)); }
+
+async function runJob(img, kind){
+  if (kind === 'faces'){
+    const boxes = await detectFaces(img.work);
+    const regs = boxes.map(b => newRegion({
+      cx: b.x + b.w / 2, cy: b.y + b.h / 2 - b.h * 0.04, rw: b.w / 2 * FACE_EXPAND, rh: b.h / 2 * (FACE_EXPAND + 0.05), src:'face' }));
+    if (regs.length){
+      const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+      img.medFace = [med(regs.map(r => r.rw)), med(regs.map(r => r.rh))];
+      Q.found.faces += regs.length; Q.found.imgs++;
+    }
+    addAuto(img, regs);
+  } else if (kind === 'plates'){
+    const boxes = await detectPlates(img.work);
+    addAuto(img, boxes.map(b => newRegion({ kind:'rect', src:'plate', cx: b.x + b.w / 2, cy: b.y + b.h / 2, rw: b.w / 2 * 1.12, rh: b.h / 2 * 1.2 })));
+    Q.found.plates = (Q.found.plates || 0) + boxes.length;
+  } else if (kind === 'bg'){
+    img.bgMask = await segmentPersons(img.work); img.gver++; touch(img);
+  }
+}
+
+/* ====================================================================
+   DETECTION ENGINES
+   ==================================================================== */
+// ---- geometry helpers (boxes normalized or px, {x,y,w,h,score}) ----
+function iou(a, b){
+  const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h);
+  const i = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  const u = a.w * a.h + b.w * b.h - i; return { iou: u > 0 ? i / u : 0, min: i / Math.max(1e-9, Math.min(a.w * a.h, b.w * b.h)) };
+}
+function nms(boxes, thr, contain = true){
+  boxes = boxes.slice().sort((a, b) => b.score - a.score); const out = [];
+  for (const b of boxes){
+    let keep = true;
+    for (const o of out){ const m = iou(b, o); if (m.iou > thr || (contain && m.min > 0.8)){ keep = false; break; } }
+    if (keep) out.push(b);
+  }
+  return out;
+}
+function gridTiles(n, W, H, ov){
+  const tw = W / (n - (n - 1) * ov), th = H / (n - (n - 1) * ov), sx = tw * (1 - ov), sy = th * (1 - ov), t = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([i * sx, j * sy, tw, th]);
+  return t;
+}
+
+// ---- ONNX Runtime Web (shared by faces, people and plates) ----
+let ortP = null, ortGen = 0;
+// ONNX Runtime's worker (proxy) only where the page is served over http(s); a local file (file://, content://) runs without it.
+let ortProxy = ORT_PROXY && /^https?:$/.test(location.protocol);
+function getOrt(){
+  return ortP ??= (async () => {
+    const ort = await import(`${ORT_BASE}/ort.min.mjs${ortGen ? '?g=' + ortGen : ''}`);
+    ort.env.wasm.wasmPaths = `${ORT_BASE}/`; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = ortProxy; ort.env.logLevel = 'error';
+    return ort;
+  })().catch(e => { ortP = null; throw e; });
+}
+async function fetchBytes(urls){
+  let last;
+  for (const u of [].concat(urls)){
+    try { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); }
+    catch (e){ last = e; console.warn('model fetch failed', e); }
+  }
+  throw last;
+}
+const onitUrls = name => [`${ONIT_BASE}models/${name}`, `${ONIT_BASE}beta/models/${name}`];
+async function makeSession(urls){
+  const bytes = await fetchBytes(urls);
+  const create = async () => (await getOrt()).InferenceSession.create(bytes.slice(), { executionProviders:['wasm'], graphOptimizationLevel:'all' });
+  if (!ortProxy) return create();
+  try { return await Promise.race([create(), new Promise((_, rej) => setTimeout(() => rej(new Error('ONNX Runtime worker did not start')), 12000))]); }
+  catch (e){
+    console.warn('ONNX Runtime worker failed, running without it', e);
+    if (ortProxy){ ortProxy = false; ortGen++; ortP = null; } // once; later sessions use the fresh, worker-less instance
+    return create();
+  }
+}
+const loadOnce = (key, fn, msg) => {
+  if (!eng[key]){
+    status('load', msg);
+    eng[key] = fn().catch(e => { eng[key] = null; throw e; }).finally(() => status('load', null));
+  }
+  return eng[key];
+};
+
+// ---- faces: ONIT's detector (RetinaFace fused with YuNet, plus YuNet at full size), ported for still images ----
+// Pure parts follow ONIT's web/src/lib/fusion.ts and hybrid.ts; faces are {cx,cy,w,h,score} as fractions of the frame.
+const iouC = (a, b) => {
+  const iw = Math.min(a.cx + a.w / 2, b.cx + b.w / 2) - Math.max(a.cx - a.w / 2, b.cx - b.w / 2);
+  const ih = Math.min(a.cy + a.h / 2, b.cy + b.h / 2) - Math.max(a.cy - a.h / 2, b.cy - b.h / 2);
+  if (iw <= 0 || ih <= 0) return 0;
+  const i = iw * ih; return i / (a.w * a.h + b.w * b.h - i);
+};
+function nmsC(dets, thr){
+  const keep = [];
+  for (const d of dets.slice().sort((a, b) => b.score - a.score)) if (keep.every(k => iouC(k, d) < thr)) keep.push(d);
+  return keep;
+}
+function fuse(rf, yn, yunetOnly = FUSE_YUNET_ONLY){
+  const fused = [], used = new Set();
+  for (const d of rf){
+    let score = d.score;
+    yn.forEach((y, j) => { if (iouC(d, y) > FUSE_IOU){ score = 1 - (1 - score) * (1 - y.score * FUSE_YUNET_WEIGHT); used.add(j); } });
+    fused.push({ ...d, score });
+  }
+  yn.forEach((y, j) => { if (!used.has(j) && y.score >= yunetOnly && rf.every(r => iouC(y, r) <= FUSE_IOU)) fused.push({ ...y, score: y.score * FUSE_YUNET_ONLY_SCALE }); });
+  return nmsC(fused, FUSE_NMS);
+}
+const hybridScore = (s, thr = HYBRID_YUNET_THRESHOLD, cut = DEFAULT_CUT) => clamp(cut + ((s - thr) * (1 - cut)) / (1 - thr), 0, 1);
+function mergeStreams(fused, yn){
+  const keep = [];
+  for (const d of [...fused, ...yn].sort((a, b) => b.score - a.score)) if (!keep.find(x => iouC(x, d) >= FUSE_NMS)) keep.push({ ...d });
+  return keep;
+}
+function decodeYunet(o, w, h, threshold, side = 640, sideH = side){
+  const raw = [], c01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  [8, 16, 32].forEach((stride, k) => {
+    const cols = Math.floor(side / stride), n = cols * Math.floor(sideH / stride), cls = o.cls[k], obj = o.obj[k], bb = o.bbox[k];
+    for (let i = 0; i < n; i++){
+      const score = Math.sqrt(c01(cls[i]) * c01(obj[i])); if (score < threshold) continue;
+      const r = Math.floor(i / cols), c = i % cols;
+      const cx = (c + bb[i * 4]) * stride, cy = (r + bb[i * 4 + 1]) * stride, bw = Math.exp(bb[i * 4 + 2]) * stride, bh = Math.exp(bb[i * 4 + 3]) * stride;
+      if (bw <= 1 || bh <= 1) continue;
+      const x1 = Math.max(0, cx - bw / 2), x2 = Math.min(w, cx + bw / 2), y1 = Math.max(0, cy - bh / 2), y2 = Math.min(h, cy + bh / 2);
+      if (x2 - x1 <= 1 || y2 - y1 <= 1) continue;
+      raw.push({ cx: (x1 + x2) / 2 / w, cy: (y1 + y2) / 2 / h, w: (x2 - x1) / w, h: (y2 - y1) / h, score });
+    }
+  });
+  return nmsC(raw, YUNET_NMS);
+}
+const yLevels = r => { const g = k => r[k].data; return { cls: [g('cls_8'), g('cls_16'), g('cls_32')], obj: [g('obj_8'), g('obj_16'), g('obj_32')], bbox: [g('bbox_8'), g('bbox_16'), g('bbox_32')] }; };
+function fillBgr(input, px, n, mean){
+  for (let i = 0, j = 0; i < n; i++, j += 4){
+    input[i] = px[j + 2] - mean[0]; input[n + i] = px[j + 1] - mean[1]; input[2 * n + i] = px[j] - mean[2];
+  }
+}
+function resizeTo(src, side, snap = 32){
+  const s = side / Math.max(src.width, src.height);
+  const c = mk(Math.max(snap, Math.round(src.width * s / snap) * snap), Math.max(snap, Math.round(src.height * s / snap) * snap));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c;
+}
+const priorCache = new Map();
+function rfPriors(h, w){
+  const key = `${w}x${h}`; let p = priorCache.get(key); if (p) return p;
+  const list = [], STEPS = [8, 16, 32], MIN = [[16, 32], [64, 128], [256, 512]];
+  STEPS.forEach((step, k) => { const fh = Math.ceil(h / step), fw = Math.ceil(w / step);
+    for (let i = 0; i < fh; i++) for (let j = 0; j < fw; j++) for (const ms of MIN[k]) list.push((j + .5) * step / w, (i + .5) * step / h, ms / w, ms / h); });
+  p = new Float32Array(list); priorCache.set(key, p); return p;
+}
+async function rfRun(sess, canvas, thr, minBox){
+  const ort = await getOrt(), w = canvas.width, h = canvas.height;
+  const px = canvas.getContext('2d', { willReadFrequently:true }).getImageData(0, 0, w, h).data;
+  const input = new Float32Array(3 * w * h); fillBgr(input, px, w * h, [104, 117, 123]);
+  const t = new ort.Tensor('float32', input, [1, 3, h, w]);
+  const res = await sess.run({ input: t }, ['loc', 'conf']); t.dispose?.();
+  const loc = res.loc.data, conf = res.conf.data, pri = rfPriors(h, w), n = pri.length / 4, raw = [];
+  if (loc.length < n * 4 || conf.length < n * 2) return [];
+  for (let i = 0; i < n; i++){
+    const score = conf[i * 2 + 1]; if (score < thr) continue;
+    const px_ = pri[i * 4], py = pri[i * 4 + 1], pw = pri[i * 4 + 2], ph = pri[i * 4 + 3];
+    const bw = pw * Math.exp(loc[i * 4 + 2] * .2), bh = ph * Math.exp(loc[i * 4 + 3] * .2);
+    if (Math.min(bw * w, bh * h) < minBox) continue;
+    raw.push({ cx: px_ + loc[i * 4] * .1 * pw, cy: py + loc[i * 4 + 1] * .1 * ph, w: bw, h: bh, score });
+  }
+  return nmsC(raw, .4);
+}
+async function yunet640(sess, frame, thr){
+  const ort = await getOrt(), S = 640, s = Math.min(1, S / Math.max(frame.width, frame.height));
+  const w = Math.max(16, Math.round(frame.width * s)), h = Math.max(16, Math.round(frame.height * s));
+  const c = mk(S, S), x = c.getContext('2d', { willReadFrequently:true }); x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  x.imageSmoothingQuality = 'high'; x.drawImage(frame, 0, 0, w, h);
+  const input = new Float32Array(3 * S * S); fillBgr(input, x.getImageData(0, 0, S, S).data, S * S, [0, 0, 0]);
+  const t = new ort.Tensor('float32', input, [1, 3, S, S]);
+  try { return decodeYunet(yLevels(await sess.run({ input: t })), w, h, thr); } finally { t.dispose?.(); c.width = 0; }
+}
+async function yunetFull(sess, frame, thr){ // the frame at its own size (the model's input left open), black-padded to a multiple of 32
+  const ort = await getOrt(), w = frame.width, h = frame.height;
+  const pw = Math.max(32, Math.ceil(w / 32) * 32), ph = Math.max(32, Math.ceil(h / 32) * 32);
+  const c = mk(pw, ph), x = c.getContext('2d', { willReadFrequently:true }); x.fillStyle = '#000'; x.fillRect(0, 0, pw, ph);
+  x.imageSmoothingEnabled = false; x.drawImage(frame, 0, 0, w, h);
+  const input = new Float32Array(3 * pw * ph); fillBgr(input, x.getImageData(0, 0, pw, ph).data, pw * ph, [0, 0, 0]); c.width = 0;
+  const t = new ort.Tensor('float32', input, [1, 3, ph, pw]);
+  try { return decodeYunet(yLevels(await sess.run({ input: t })), w, h, thr, pw, ph); } finally { t.dispose?.(); }
+}
+
+function blobFinder(canvas, pred, minArea = 20){ // mock helper: connected components of pixels matching pred
+  const sc = Math.min(1, 320 / Math.max(canvas.width, canvas.height));
+  const w = Math.max(1, Math.round(canvas.width * sc)), h = Math.max(1, Math.round(canvas.height * sc));
+  const t = mk(w, h), tc = t.getContext('2d', { willReadFrequently:true }); tc.drawImage(canvas, 0, 0, w, h);
+  const d = tc.getImageData(0, 0, w, h).data, seen = new Uint8Array(w * h), out = [];
+  for (let s = 0; s < w * h; s++){
+    if (seen[s] || !pred(d[s * 4], d[s * 4 + 1], d[s * 4 + 2])) continue;
+    const stack = [s]; seen[s] = 1; let x0 = w, y0 = h, x1 = 0, y1 = 0, n = 0;
+    while (stack.length){
+      const p = stack.pop(), x = p % w, y = (p / w) | 0; n++;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const q of [p - 1, p + 1, p - w, p + w]){
+        if (q < 0 || q >= w * h || seen[q]) continue; if ((q === p - 1 && x === 0) || (q === p + 1 && x === w - 1)) continue;
+        if (pred(d[q * 4], d[q * 4 + 1], d[q * 4 + 2])){ seen[q] = 1; stack.push(q); }
+      }
+    }
+    if (n >= minArea) out.push({ x: x0 / sc, y: y0 / sc, w: (x1 - x0 + 1) / sc, h: (y1 - y0 + 1) / sc, score: 0.9 });
+  }
+  return out;
+}
+const isSkin = (r, g, b) => Math.abs(r - 224) < 22 && Math.abs(g - 172) < 22 && Math.abs(b - 140) < 22;
+const isPlateWhite = (r, g, b) => r > 238 && g > 238 && b > 238;
+const mockFaceBoxes = canvas => blobFinder(canvas, isSkin, 6).map(b => ({ x: b.x / canvas.width, y: b.y / canvas.height, w: b.w / canvas.width, h: b.h / canvas.height }));
+async function getFaceModels(){
+  return loadOnce('face', async () => {
+    const [rf, yn, ynFull] = await Promise.all([makeSession(onitUrls('retinaface_fp32.onnx')), makeSession(onitUrls('yunet.onnx')), makeSession(onitUrls('yunet_full.onnx'))]);
+    return { rf, yn, ynFull };
+  }, 'טוען מודלי זיהוי פנים…');
+}
+// Returns faces as {x,y,w,h} fractions of [work]. Hybrid mode, as the user's ONIT setting: the fused pass (RetinaFace + YuNet at 640)
+// merged with YuNet at the full frame size (threshold 0.3); every face from the tracker's cut (0.4) up is kept (a missed face is worse than a stray blur).
+async function detectFaces(work){
+  if (MOCK) return mockFaceBoxes(work);
+  const M = await getFaceModels(), W = work.width, H = work.height;
+  const src = Math.max(W, H) > FACE_FINE_SIDE * 1.05 ? resizeTo(work, FACE_FINE_SIDE) : work;
+  const big = Math.max(src.width, src.height) > 800;
+  const T0 = performance.now(), lap = n => console.debug('detect', n, Math.round(performance.now() - T0), 'ms');
+  const out = await rfRun(M.rf, src, RF_THRESHOLD, 0); await tick(); lap('rf fine');
+  if (big){ const co = resizeTo(src, COARSE_SIDE); out.push(...await rfRun(M.rf, co, RF_THRESHOLD, COARSE_MIN_BOX)); co.width = 0; await tick(); }
+  lap('rf coarse'); const yn = await yunet640(M.yn, src, HYBRID_YUNET_THRESHOLD); await tick(); lap('yunet640');
+  const fused = fuse(nmsC(out, .4), yn);
+  if (src !== work) src.width = 0;
+  const stream = (await yunetFull(M.ynFull, work, HYBRID_YUNET_THRESHOLD)).map(d => ({ ...d, score: hybridScore(d.score) }));
+  lap('yunet full');
+  return mergeStreams(fused, stream).filter(d => d.score >= DEFAULT_CUT).map(d => ({ x: d.cx - d.w / 2, y: d.cy - d.h / 2, w: d.w, h: d.h }));
+}
+
+// ---- people (background blur): ONIT's PP-HumanSeg finder (web/src/lib/seg.ts), three overlapping square tiles on wide frames ----
+async function segmentPersons(work){
+  const sc0 = Math.min(1, 512 / Math.max(work.width, work.height)), mw = Math.max(8, Math.round(work.width * sc0)), mh = Math.max(8, Math.round(work.height * sc0));
+  const small = mk(mw, mh), sctx = small.getContext('2d'), out = sctx.createImageData(mw, mh);
+  let prob;
+  if (MOCK){
+    const t = mk(mw, mh); t.getContext('2d').drawImage(work, 0, 0, mw, mh);
+    const d = t.getContext('2d').getImageData(0, 0, mw, mh).data; prob = new Float32Array(mw * mh);
+    for (let i = 0; i < mw * mh; i++){ const r = d[i*4], g = d[i*4+1], b = d[i*4+2]; prob[i] = (isSkin(r, g, b) || (Math.abs(r - 40) < 30 && Math.abs(g - 70) < 30 && Math.abs(b - 160) < 40)) ? 1 : 0; }
+  } else {
+    const sess = await loadOnce('people', () => makeSession(onitUrls('people.onnx')), 'טוען מודל זיהוי אנשים…');
+    prob = await peopleProb(sess, work, mw, mh);
+  }
+  for (let i = 0; i < mw * mh; i++){ const o = i * 4; out.data[o] = out.data[o+1] = out.data[o+2] = 255; out.data[o+3] = Math.round(clamp((prob[i] - 0.3) / 0.4, 0, 1) * 255); }
+  sctx.putImageData(out, 0, 0);
+  return small;
+}
+const PIN = 192;
+const sampleP = (p, x, y) => {
+  x = clamp(x, 0, PIN - 1.001); y = clamp(y, 0, PIN - 1.001);
+  const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * PIN + x0;
+  return p[i] * (1 - fx) * (1 - fy) + p[i + 1] * fx * (1 - fy) + p[i + PIN] * (1 - fx) * fy + p[i + PIN + 1] * fx * fy;
+};
+async function peopleProb(sess, src, mw, mh){
+  const ort = await getOrt(), tile = mk(PIN, PIN), tc = tile.getContext('2d', { willReadFrequently:true }), n = PIN * PIN;
+  const infer = async (x, y, side) => {
+    tc.drawImage(src, x, y, side, side, 0, 0, PIN, PIN);
+    const px = tc.getImageData(0, 0, PIN, PIN).data, input = new Float32Array(3 * n); // fresh each time: ONNX Runtime's worker takes the buffer
+    for (let i = 0; i < n; i++){ input[i] = px[i*4] / 127.5 - 1; input[n + i] = px[i*4+1] / 127.5 - 1; input[2*n + i] = px[i*4+2] / 127.5 - 1; }
+    const res = await sess.run({ [sess.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, PIN, PIN]) });
+    return (await res[sess.outputNames[0]].getData()).slice(n, 2 * n); // channel 1 = person probability
+  };
+  const w = src.width, h = src.height, side = Math.min(w, h), long = Math.max(w, h), wide = w >= h, tiles = long < side * 1.2 ? 1 : 3;
+  const out = new Float32Array(mw * mh);
+  if (tiles === 1){
+    const p = await infer((w - side) / 2, (h - side) / 2, side);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) out[y * mw + x] = sampleP(p, (x + .5) / mw * PIN - .5, (y + .5) / mh * PIN - .5);
+    return out;
+  }
+  const mSide = wide ? mh : mw, mLong = wide ? mw : mh, sum = new Float32Array(mw * mh);
+  const ramp = i => Math.min(1, Math.min(i + 1, mSide - i) / (mSide * .25));
+  for (let k = 0; k < tiles; k++){
+    const off = Math.round(((long - side) * k) / (tiles - 1)), p = await infer(wide ? off : 0, wide ? 0 : off, side), mOff = Math.round(((mLong - mSide) * k) / (tiles - 1));
+    for (let j = 0; j < mSide; j++) for (let i = 0; i < mSide; i++){
+      const x = wide ? mOff + i : i, y = wide ? j : mOff + j; if (x >= mw || y >= mh) continue;
+      const along = wide ? i : j, wk = (k === 0 && along < mSide / 2) || (k === tiles - 1 && along >= mSide / 2) ? 1 : ramp(along);
+      const q = y * mw + x; out[q] += sampleP(p, (i + .5) / mSide * PIN - .5, (j + .5) / mSide * PIN - .5) * wk; sum[q] += wk;
+    }
+    await tick();
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= Math.max(1e-6, sum[i]);
+  return out;
+}
+
+// ---- smart brush: draw a loop, get the object inside it (GrabCut-lite, plain JS, no model) ----
+const eng = {};
+const SMART_MAX_SIDE = 360, SMART_MIN_AREA_PX = 900;
+function rasterPoly(poly, w, h){
+  const m = new Uint8Array(w * h), nP = poly.length, xs = [];
+  for (let y = 0; y < h; y++){
+    xs.length = 0; const yc = y + 0.5;
+    for (let i = 0, j = nP - 1; i < nP; j = i++){
+      const a = poly[i], b = poly[j];
+      if ((a[1] > yc) !== (b[1] > yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+    }
+    xs.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < xs.length; k += 2){
+      const x0 = Math.max(0, Math.ceil(xs[k] - 0.5)), x1 = Math.min(w - 1, Math.floor(xs[k + 1] - 0.5));
+      for (let x = x0; x <= x1; x++) m[y * w + x] = 1;
+    }
+  }
+  return m;
+}
+// chamfer distance (in px) from every pixel to the nearest 0-pixel of `m`
+function distInside(m, w, h){
+  const d = new Float32Array(w * h), BIG = 1e5;
+  for (let i = 0; i < d.length; i++) d[i] = m[i] ? BIG : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + 1); else v = Math.min(v, 1);
+    if (y > 0){ v = Math.min(v, d[i - w] + 1); if (x > 0) v = Math.min(v, d[i - w - 1] + 1.414); if (x < w - 1) v = Math.min(v, d[i - w + 1] + 1.414); } else v = Math.min(v, 1);
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--){
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x < w - 1) v = Math.min(v, d[i + 1] + 1); else v = Math.min(v, 1);
+    if (y < h - 1){ v = Math.min(v, d[i + w] + 1); if (x < w - 1) v = Math.min(v, d[i + w + 1] + 1.414); if (x > 0) v = Math.min(v, d[i + w - 1] + 1.414); } else v = Math.min(v, 1);
+    d[i] = v;
+  }
+  return d;
+}
+// small Gaussian mixture (k diagonal Gaussians, hard k-means fit) over 3-d features
+function fitGMM(S3, m, k){
+  k = Math.max(1, Math.min(k, m));
+  const C = new Float32Array(k * 3), cnt = new Int32Array(k), asg = new Uint8Array(m);
+  // spread init: first sample, then repeatedly the sample farthest from chosen centers
+  C[0] = S3[0]; C[1] = S3[1]; C[2] = S3[2];
+  const dmin = new Float32Array(m).fill(1e30);
+  for (let c = 1; c < k; c++){
+    let best = 0, bd = -1;
+    for (let i = 0; i < m; i++){
+      const dx = S3[i*3] - C[(c-1)*3], dy = S3[i*3+1] - C[(c-1)*3+1], dz = S3[i*3+2] - C[(c-1)*3+2];
+      const d = dx*dx + dy*dy + dz*dz; if (d < dmin[i]) dmin[i] = d;
+      if (dmin[i] > bd){ bd = dmin[i]; best = i; }
+    }
+    C[c*3] = S3[best*3]; C[c*3+1] = S3[best*3+1]; C[c*3+2] = S3[best*3+2];
+  }
+  for (let it = 0; it < 4; it++){
+    const sum = new Float32Array(k * 3); cnt.fill(0);
+    for (let i = 0; i < m; i++){
+      let bi = 0, bd = 1e30;
+      for (let c = 0; c < k; c++){ const dx = S3[i*3]-C[c*3], dy = S3[i*3+1]-C[c*3+1], dz = S3[i*3+2]-C[c*3+2]; const d = dx*dx+dy*dy+dz*dz; if (d < bd){ bd = d; bi = c; } }
+      asg[i] = bi; cnt[bi]++; sum[bi*3] += S3[i*3]; sum[bi*3+1] += S3[i*3+1]; sum[bi*3+2] += S3[i*3+2];
+    }
+    for (let c = 0; c < k; c++) if (cnt[c]){ C[c*3] = sum[c*3]/cnt[c]; C[c*3+1] = sum[c*3+1]/cnt[c]; C[c*3+2] = sum[c*3+2]/cnt[c]; }
+  }
+  const V = new Float32Array(k * 3), lw = new Float32Array(k), lc = new Float32Array(k);
+  for (let i = 0; i < m; i++){ const c = asg[i]; for (let j = 0; j < 3; j++){ const d = S3[i*3+j] - C[c*3+j]; V[c*3+j] += d*d; } }
+  for (let c = 0; c < k; c++){
+    for (let j = 0; j < 3; j++) V[c*3+j] = Math.max(100, V[c*3+j] / Math.max(1, cnt[c]));   // variance floor: (10 levels)^2
+    lw[c] = Math.log(Math.max(cnt[c], 0.5) / m);
+    lc[c] = lw[c] - 0.5 * (Math.log(V[c*3]) + Math.log(V[c*3+1]) + Math.log(V[c*3+2]));
+  }
+  return { k, C, V, lc };
+}
+function gmmLog(M, f0, f1, f2){
+  let best = -1e30;
+  for (let c = 0; c < M.k; c++){
+    const d0 = f0 - M.C[c*3], d1 = f1 - M.C[c*3+1], d2 = f2 - M.C[c*3+2];
+    const v = M.lc[c] - 0.5 * (d0*d0 / M.V[c*3] + d1*d1 / M.V[c*3+1] + d2*d2 / M.V[c*3+2]);
+    if (v > best) best = v;
+  }
+  return best;
+}
+// px: RGBA of the crop (w*h); poly: loop in crop pixels. Returns the object mask and the plain loop mask.
+function smartCutCore(px, w, h, poly){
+  const n = w * h, t0 = performance.now();
+  const inside = rasterPoly(poly, w, h);
+  let areaIn = 0; for (let i = 0; i < n; i++) areaIn += inside[i];
+  const full = inside, res = { full, fg: full, smart:false, reason:'', areaIn, w, h, ms:0 };
+  if (areaIn < 40){ res.reason = 'tiny'; return res; }
+  // features: luma (damped) + two chroma axes
+  const F0 = new Float32Array(n), F1 = new Float32Array(n), F2 = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const r = px[i*4], g = px[i*4+1], b = px[i*4+2]; F0[i] = (r + 2*g + b) * 0.25 * 0.75; F1[i] = r - b; F2[i] = g - (r + b) * 0.5; }
+  const dIn = distInside(inside, w, h), outside = new Uint8Array(n);
+  for (let i = 0; i < n; i++) outside[i] = inside[i] ? 0 : 1;
+  const e = Math.max(2, 0.12 * Math.sqrt(areaIn));
+  const MAXS = 3500;
+  const gather = (pred, cap) => {
+    let tot = 0; for (let i = 0; i < n; i++) if (pred(i)) tot++;
+    const step = Math.max(1, Math.floor(tot / cap)), out = new Float32Array(Math.min(tot, cap + 1) * 3); let m = 0, c = 0;
+    for (let i = 0; i < n; i++) if (pred(i)){ if (c++ % step === 0 && m * 3 < out.length){ out[m*3] = F0[i]; out[m*3+1] = F1[i]; out[m*3+2] = F2[i]; m++; } }
+    return { S3: out, m, tot };
+  };
+  let labels = new Uint8Array(n), z = new Float32Array(n);
+  let fgS = gather(i => inside[i] && dIn[i] >= e, MAXS); if (fgS.tot < 30) fgS = gather(i => inside[i], MAXS);
+  let bgS = gather(i => outside[i] || dIn[i] <= 1.5, MAXS);
+  if (bgS.m < 30){ res.reason = 'nobg'; return res; }
+  const zs = new Float32Array(n), K = 5;
+  for (let iter = 0; iter < 3; iter++){
+    const fg = fitGMM(fgS.S3, fgS.m, K), bg = fitGMM(bgS.S3, bgS.m, K);
+    for (let i = 0; i < n; i++){
+      if (!inside[i]){ z[i] = -8; continue; }
+      let v = gmmLog(fg, F0[i], F1[i], F2[i]) - gmmLog(bg, F0[i], F1[i], F2[i]);
+      v += 3 * (Math.min(1, dIn[i] / (4 * e)) - 0.3);   // spatial prior: deep inside the loop leans object, near the loop leans background
+      z[i] = v > 8 ? 8 : v < -8 ? -8 : v;
+    }
+    // edge-aware smoothing (bilateral-style, 2 passes): neighbours of similar colour pull each other together
+    for (let pass = 0; pass < 2; pass++){
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+        const i = y * w + x; if (!inside[i]) { zs[i] = z[i]; continue; }
+        let sw = 1, sz = z[i];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+          if (!dx && !dy) continue; const j = i + dy * w + dx; if (!inside[j]) continue;
+          const d0 = F0[i]-F0[j], d1 = F1[i]-F1[j], d2 = F2[i]-F2[j], wt = 1 / (1 + (d0*d0 + d1*d1 + d2*d2) / 400);
+          sw += wt; sz += wt * z[j];
+        }
+        zs[i] = sz / sw;
+      }
+      z.set(zs);
+    }
+    for (let i = 0; i < n; i++) labels[i] = inside[i] && z[i] > 0 ? 1 : 0;
+    if (iter < 2){
+      const f2 = gather(i => labels[i] === 1, MAXS), b2 = gather(i => outside[i] || dIn[i] <= 1.5 || (inside[i] && labels[i] === 0), MAXS);
+      if (f2.m < 20 || b2.m < 30) break; fgS = f2; bgS = b2;
+    }
+  }
+  let conf = 0, fgArea = 0;
+  for (let i = 0; i < n; i++) if (inside[i]){ if (Math.abs(z[i]) > 1.5) conf++; fgArea += labels[i]; }
+  conf /= areaIn;
+  // components inside the loop: keep the dominant ones
+  const comp = new Int32Array(n), sizes = [0], stack = [];
+  let nc = 0;
+  for (let s0 = 0; s0 < n; s0++){
+    if (labels[s0] !== 1 || comp[s0]) continue;
+    nc++; sizes[nc] = 0; comp[s0] = nc; stack.push(s0);
+    while (stack.length){
+      const p = stack.pop(); sizes[nc]++; const x = p % w, y = (p / w) | 0;
+      if (x > 0 && labels[p-1] === 1 && !comp[p-1]){ comp[p-1] = nc; stack.push(p-1); }
+      if (x < w-1 && labels[p+1] === 1 && !comp[p+1]){ comp[p+1] = nc; stack.push(p+1); }
+      if (y > 0 && labels[p-w] === 1 && !comp[p-w]){ comp[p-w] = nc; stack.push(p-w); }
+      if (y < h-1 && labels[p+w] === 1 && !comp[p+w]){ comp[p+w] = nc; stack.push(p+w); }
+    }
+  }
+  let big = 0; for (let c = 1; c <= nc; c++) if (sizes[c] > big) big = sizes[c];
+  const keep = new Uint8Array(nc + 1); let kept = 0, significant = 0;
+  for (let c = 1; c <= nc; c++){ if (sizes[c] >= 0.25 * big){ keep[c] = 1; kept += sizes[c]; } if (sizes[c] >= 0.05 * Math.max(1, fgArea)) significant++; }
+  let obj = new Uint8Array(n); for (let i = 0; i < n; i++) obj[i] = comp[i] && keep[comp[i]] ? 1 : 0;
+  // fill holes: background reachable from outside the object stays background
+  const reach = new Uint8Array(n); stack.length = 0;
+  const seed = i => { if (!obj[i] && !reach[i]){ reach[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++){ seed(x); seed((h-1)*w + x); } for (let y = 0; y < h; y++){ seed(y*w); seed(y*w + w - 1); }
+  while (stack.length){
+    const p = stack.pop(), x = p % w, y = (p / w) | 0;
+    if (x > 0) seed(p-1); if (x < w-1) seed(p+1); if (y > 0) seed(p-w); if (y < h-1) seed(p+w);
+  }
+  for (let i = 0; i < n; i++) if (!reach[i]) obj[i] = 1;
+  // dilate ~1.5px (the renderer feathers further), never outside the loop
+  const dil = new Uint8Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const i = y*w + x; if (obj[i] || (inside[i] && (obj[i-1] || obj[i+1] || obj[i-w] || obj[i+w] || obj[i-w-1] || obj[i-w+1] || obj[i+w-1] || obj[i+w+1]))) dil[i] = 1; }
+  let objArea = 0; for (let i = 0; i < n; i++) objArea += dil[i] & inside[i];
+  const frac = objArea / areaIn;
+  Object.assign(res, { conf, frac, significant, ms: performance.now() - t0 });
+  if (frac < 0.15){ res.reason = 'small'; return res; }
+  if (frac > 0.95){ res.reason = 'whole'; return res; }
+  if (significant > 4){ res.reason = 'fragmented'; return res; }
+  if (conf < 0.45){ res.reason = 'lowconf'; return res; }
+  for (let i = 0; i < n; i++) dil[i] &= inside[i];
+  res.fg = dil; res.smart = true; res.ms = performance.now() - t0;
+  return res;
+}
+const maskCanvas = (m, w, h, x0, y0, bw, bh) => {
+  const c = mk(bw, bh), cc = c.getContext('2d'), id = cc.createImageData(bw, bh);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++){ const o = (y * bw + x) * 4; id.data[o] = id.data[o+1] = id.data[o+2] = 255; id.data[o+3] = m[(y + y0) * w + x + x0] ? 255 : 0; }
+  cc.putImageData(id, 0, 0); return c;
+};
+let smartBusy = false;
+function polyArea(p){ let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]); return Math.abs(a) / 2; }
+// pts: the loop in normalized image coordinates
+function smartBrush(img, pts){
+  const W = img.work.width, H = img.work.height;
+  const poly = pts.map(([x, y]) => [x * W, y * H]);
+  if (polyArea(poly) * view.s * view.s < SMART_MIN_AREA_PX) return { ignored:true };
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (const [x, y] of poly){ bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
+  bx0 = clamp(bx0, 0, W); bx1 = clamp(bx1, 0, W); by0 = clamp(by0, 0, H); by1 = clamp(by1, 0, H);
+  const mg = Math.max(8, 0.12 * Math.max(bx1 - bx0, by1 - by0));
+  const cx0 = Math.max(0, Math.floor(bx0 - mg)), cy0 = Math.max(0, Math.floor(by0 - mg)), cx1 = Math.min(W, Math.ceil(bx1 + mg)), cy1 = Math.min(H, Math.ceil(by1 + mg));
+  const cw = cx1 - cx0, ch = cy1 - cy0; if (cw < 4 || ch < 4) return { ignored:true };
+  const sc = Math.min(1, SMART_MAX_SIDE / Math.max(cw, ch)), sw = Math.max(4, Math.round(cw * sc)), sh = Math.max(4, Math.round(ch * sc));
+  const small = mk(sw, sh), sctx = small.getContext('2d', { willReadFrequently:true }); sctx.imageSmoothingQuality = 'high';
+  sctx.drawImage(img.work, cx0, cy0, cw, ch, 0, 0, sw, sh);
+  const data = sctx.getImageData(0, 0, sw, sh).data; small.width = 0;
+  const kx = sw / cw, ky = sh / ch, sp = poly.map(([x, y]) => [(x - cx0) * kx, (y - cy0) * ky]);
+  const res = smartCutCore(data, sw, sh, sp);
+  // bbox of the loop on the small grid
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (const [x, y] of sp){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  x0 = clamp(Math.floor(x0), 0, sw - 1); y0 = clamp(Math.floor(y0), 0, sh - 1); x1 = clamp(Math.ceil(x1), x0 + 1, sw); y1 = clamp(Math.ceil(y1), y0 + 1, sh);
+  const bw = x1 - x0, bh = y1 - y0;
+  const fullC = maskCanvas(res.full, sw, sh, x0, y0, bw, bh), smartC = res.smart ? maskCanvas(res.fg, sw, sh, x0, y0, bw, bh) : fullC;
+  // bbox back into normalized image coordinates
+  const nx0 = (cx0 + x0 / kx) / W, nx1 = (cx0 + x1 / kx) / W, ny0 = (cy0 + y0 / ky) / H, ny1 = (cy0 + y1 / ky) / H;
+  return { ignored:false, res, fullC, smartC, box:{ cx:(nx0 + nx1) / 2, cy:(ny0 + ny1) / 2, rw:(nx1 - nx0) / 2, rh:(ny1 - ny0) / 2 } };
+}
+async function finishLasso(img, pts){
+  if (smartBusy) return; smartBusy = true; status('seg', 'מזהה אובייקט…');
+  try {
+    await tick();
+    const out = smartBrush(img, pts);
+    if (out.ignored || !st.images.includes(img)) return;
+    const { res, fullC, smartC, box } = out;
+    const r = newRegion({ kind:'mask', src:'smart', ...box, mask:{ c: smartC, id: ++uid }, smart:{ full: fullC, refined: smartC, ok: res.smart }, mode: res.smart ? 'smart' : 'full' });
+    pushHistory(img); startFade(img); r.born = performance.now(); img.regions.push(r); afterEdit(img);
+    console.info('[PXIT] smart brush', res.smart ? 'object' : 'fallback:' + res.reason, 'frac', (res.frac || 0).toFixed(2), 'conf', (res.conf || 0).toFixed(2), Math.round(res.ms) + 'ms');
+    if (!res.smart) toast('לא זוהה אובייקט ברור, סומן כל האזור שהוקף');
+  } catch (e){ console.error(e); toast('המברשת החכמה נכשלה'); }
+  finally { smartBusy = false; status('seg', null); }
+}
+function toggleSmartMode(img, r){
+  if (!r.smart) return;
+  const to = r.mode === 'full' ? 'smart' : 'full';
+  pushHistory(img); startFade(img);
+  r.mode = to; r.mask = { c: to === 'full' ? r.smart.full : r.smart.refined, id: ++uid }; r.pop = performance.now();
+  afterEdit(img);
+}
+
+// ---- license plates (ONNX YOLO11, onnxruntime-web) ----
+async function getPlateSession(){
+  return loadOnce('plate', async () => ({ ort: await getOrt(), session: await makeSession(MODELS.plate) }), 'טוען מודל לוחיות…');
+}
+async function runPlateWindow(P, canvas, wx, wy, ww, wh){
+  const N = 640, sc = Math.min(N / ww, N / wh), nw = Math.round(ww * sc), nh = Math.round(wh * sc);
+  const dx = Math.floor((N - nw) / 2), dy = Math.floor((N - nh) / 2);
+  const lb = mk(N, N), lc = lb.getContext('2d', { willReadFrequently:true });
+  lc.fillStyle = 'rgb(114,114,114)'; lc.fillRect(0, 0, N, N); lc.imageSmoothingQuality = 'high';
+  lc.drawImage(canvas, wx, wy, ww, wh, dx, dy, nw, nh);
+  const px = lc.getImageData(0, 0, N, N).data, f = new Float32Array(3 * N * N), plane = N * N;
+  for (let i = 0; i < plane; i++){ f[i] = px[i * 4] / 255; f[plane + i] = px[i * 4 + 1] / 255; f[2 * plane + i] = px[i * 4 + 2] / 255; }
+  lb.width = 0;
+  const { ort, session } = P;
+  const res = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) });
+  const out = res[session.outputNames[0]], dims = out.dims, data = out.data, boxes = [];
+  const push = (x0, y0, x1, y1, score) => {
+    const ax = (x0 - dx) / sc + wx, ay = (y0 - dy) / sc + wy, bx = (x1 - dx) / sc + wx, by = (y1 - dy) / sc + wy;
+    boxes.push({ x: Math.max(0, ax), y: Math.max(0, ay), w: Math.min(canvas.width, bx) - Math.max(0, ax), h: Math.min(canvas.height, by) - Math.max(0, ay), score });
+  };
+  if (dims.length === 3 && dims[2] === 6){ // end2end: x1 y1 x2 y2 score cls
+    for (let i = 0; i < dims[1]; i++){ const o = i * 6; if (data[o + 4] >= PLATE_CONF) push(data[o], data[o+1], data[o+2], data[o+3], data[o+4]); }
+  } else {
+    const a = dims[dims.length - 2], b = dims[dims.length - 1]; const chFirst = a < b; const C = chFirst ? a : b, Nn = chFirst ? b : a;
+    const g = (i, c) => chFirst ? data[c * Nn + i] : data[i * C + c];
+    const cand = [];
+    for (let i = 0; i < Nn; i++){
+      let sc2 = 0; for (let c = 4; c < C; c++) sc2 = Math.max(sc2, g(i, c));
+      if (sc2 < PLATE_CONF) continue;
+      const cx = g(i, 0), cy = g(i, 1), w = g(i, 2), h = g(i, 3);
+      cand.push({ x: cx - w / 2, y: cy - h / 2, w, h, score: sc2 });
+    }
+    for (const c of nms(cand, 0.45, false)) push(c.x, c.y, c.x + c.w, c.y + c.h, c.score);
+  }
+  // Drop implausible shapes, and boxes cut by a tile seam (the neighbouring window sees them whole).
+  const full = ww >= canvas.width - 1 && wh >= canvas.height - 1, m = 3;
+  return boxes.filter(b => {
+    if (b.w <= 4 || b.h <= 3) return false;
+    const r = b.w / b.h; if (r < PLATE_ASPECT_MIN || r > PLATE_ASPECT_MAX) return false;
+    if (!full && ((wx > 1 && b.x < wx + m) || (wx + ww < canvas.width - 1 && b.x + b.w > wx + ww - m) || (wy > 1 && b.y < wy + m) || (wy + wh < canvas.height - 1 && b.y + b.h > wy + wh - m))) return false;
+    return true;
+  });
+}
+async function detectPlates(work){
+  const W = work.width, H = work.height;
+  let all = [];
+  if (MOCK){ all = blobFinder(work, isPlateWhite, 12); }
+  else {
+    const P = await getPlateSession();
+    for (const lvl of PLATE_TILE_LEVELS){
+      const tiles = lvl === 1 ? [[0, 0, W, H]] : gridTiles(lvl, W, H, 0.25);
+      for (const [tx, ty, tw, th] of tiles){ all.push(...await runPlateWindow(P, work, tx, ty, tw, th)); await tick(); }
+    }
+  }
+  return nms(all, 0.3).map(b => ({ x: b.x / W, y: b.y / H, w: b.w / W, h: b.h / H }));
+}
+
+/* ====================================================================
+   EXPORT
+   ==================================================================== */
+function outInfo(img){
+  const png = /png/i.test(img.type) || /\.png$/i.test(img.name);
+  const base = img.name.replace(/\.[^.]+$/, '') || 'image';
+  return { mime: png ? 'image/png' : 'image/jpeg', name: `${base}_blur.${png ? 'png' : 'jpg'}` };
+}
+async function exportImage(img){
+  if (img.queued.faces || img.busy) await whenIdle();
+  const bmp = await createImageBitmap(img.file, { imageOrientation:'from-image' });
+  const W = bmp.width, H = bmp.height, info = outInfo(img);
+  const out = mk(W, H), oc = out.getContext('2d');
+  if (info.mime === 'image/jpeg'){ oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, H); }
+  oc.drawImage(bmp, 0, 0); bmp.close();
+  composeInto(oc, out, W, H, img, false);
+  const blob = await new Promise((res, rej) => out.toBlob(b => b ? res(b) : rej(new Error('encode failed')), info.mime, EXPORT_QUALITY));
+  out.width = 0;
+  return new File([blob], info.name, { type: info.mime });
+}
+
+let exportJob = null;
+async function exportMany(imgs){
+  $('prog').hidden = false; $('progTitle').textContent = 'מכין תמונות…';
+  $('progShare').hidden = true; $('progDl').hidden = true; $('progClose').hidden = true; $('progBar').style.width = '0%';
+  await whenIdle();
+  const files = [];
+  try {
+    for (let i = 0; i < imgs.length; i++){
+      $('progSub').textContent = `מעבד תמונה ${i + 1} מתוך ${imgs.length}`;
+      $('progBar').style.width = `${(i / imgs.length) * 100}%`;
+      await tick();
+      files.push(await exportImage(imgs[i]));
+    }
+  } catch (e){
+    console.error(e); $('progTitle').textContent = 'הייצוא נכשל'; $('progSub').textContent = 'ייתכן שהתמונה גדולה מדי לזיכרון של המכשיר.';
+    $('progClose').hidden = false; return null;
+  }
+  $('progBar').style.width = '100%';
+  return files;
+}
+function downloadFiles(files){
+  files.forEach((f, i) => setTimeout(() => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }, i * 350));
+}
+async function deliver(files, forceDownload){
+  if (!files) return;
+  const canShare = !forceDownload && navigator.canShare && navigator.share && navigator.canShare({ files });
+  if (canShare){
+    try { await navigator.share({ files }); closeProg(); return; }
+    catch (e){
+      if (e.name === 'AbortError'){ closeProg(); return; }
+      if (e.name === 'NotAllowedError'){ // user-gesture expired after long export: ask for one more tap
+        $('progTitle').textContent = 'מוכן לשיתוף'; $('progSub').textContent = `${files.length} קבצים מוכנים`;
+        $('progShare').hidden = false; $('progDl').hidden = false; $('progClose').hidden = false;
+        $('progShare').onclick = () => deliver(files, false); $('progDl').onclick = () => { downloadFiles(files); closeProg(); };
+        return;
+      }
+      console.warn('share failed', e);
+    }
+  }
+  downloadFiles(files); toast(files.length > 1 ? 'הקבצים נשמרים למכשיר' : 'הקובץ נשמר למכשיר'); closeProg();
+}
+function closeProg(){ $('prog').hidden = true; }
+
+/* ====================================================================
+   CHROME (top bar, thumbs, controls)
+   ==================================================================== */
+const thEls = new Map();
+function renderChrome(){
+  const n = st.images.length, has = n > 0;
+  $('empty').hidden = has; $('dock').hidden = !has;
+  document.querySelectorAll('[data-need]').forEach(el => { el.hidden = !has; });
+  $('cText').textContent = has ? `${st.cur + 1}/${n}` : '0/0';
+  $('cPrev').disabled = !has || st.cur <= 0; $('cNext').disabled = !has || st.cur >= n - 1;
+  const strip = $('thumbs');
+  const keep = new Set(st.images.map(i => i.id));
+  for (const [id, el] of thEls) if (!keep.has(id)){ el.remove(); thEls.delete(id); }
+  let add = strip.querySelector('.addth');
+  if (!add){ add = document.createElement('button'); add.className = 'addth'; add.setAttribute('aria-label', 'הוספת תמונות'); add.innerHTML = ICONS.plus; add.onclick = () => $('file').click(); strip.appendChild(add); }
+  st.images.forEach((img, i) => {
+    let d = thEls.get(img.id);
+    if (!d){
+      d = document.createElement('div'); d.className = 'th' + (reduced() ? '' : ' in'); d.dataset.id = img.id;
+      d.innerHTML = `<img alt="" src="${img.thumb}"><span class="badge"></span>`;
+      d.onclick = () => { const k = st.images.findIndex(q => q.id === img.id); if (k >= 0 && k !== st.cur) selectImage(k); };
+      thEls.set(img.id, d);
+    }
+    if (strip.children[i] !== d) strip.insertBefore(d, strip.children[i] || add);
+    const isSel = i === st.cur; d.classList.toggle('sel', isSel);
+    let rm = d.querySelector('.rm');
+    if (isSel && !rm){ rm = document.createElement('button'); rm.className = 'rm'; rm.setAttribute('aria-label', 'הסרה'); rm.innerHTML = ICONS.x; rm.onclick = ev => { ev.stopPropagation(); const k = st.images.findIndex(q => q.id === img.id); if (k >= 0) removeImage(k); }; d.appendChild(rm); }
+    else if (!isSel && rm) rm.remove();
+    updateThumb(img);
+  });
+  const sel = strip.querySelector('.sel'); if (sel) sel.scrollIntoView({ block:'nearest', inline:'nearest' });
+  $('exAll').textContent = `כל התמונות (${n})`;
+  syncControls();
+}
+function updateThumb(img){
+  const el = thEls.get(img.id); if (!el) return;
+  const c = badgeCount(img), b = el.querySelector('.badge');
+  const busy = img.busy > 0 || img.queued.faces || (S.plates && img.queued.plates) || (img.bg && img.queued.bg);
+  if (busy){ if (!b.querySelector('.spin')) b.innerHTML = '<div class="spin"></div>'; b._busy = true; b.classList.remove('z'); }
+  else {
+    b.textContent = c; b.classList.toggle('z', c === 0);
+    if (b._busy){ b._busy = false; if (!reduced()){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+  }
+  ovTile(img);
+  if (img === cur()) updateUndoUI();
+}
+function syncControls(){
+  const img = cur();
+  document.querySelectorAll('#tools button.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool)));
+  document.querySelectorAll('#styles button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === S.style)));
+  const br = S.tool === 'brush', pl = paint();
+  $('modeRow').hidden = !br; $('sizeRow').hidden = !pl; $('styleRow').hidden = pl;
+  $('eraseBtn').hidden = !pl;
+  document.querySelectorAll('#bmode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bmode === S.bmode)));
+  $('eraseBtn').setAttribute('aria-pressed', String(S.erase));
+  $('bgBtn').setAttribute('aria-pressed', String(!!(img && img.bg)));
+  $('plateBtn').setAttribute('aria-pressed', String(S.plates));
+  $('strength').value = S.strength; $('strengthVal').textContent = S.strength;
+  $('brushSize').value = S.brush;
+  stage.style.cursor = paint() ? 'none' : 'default';
+  placeAllInd(false); refreshAllBtn();
+  requestAnimationFrame(resizeViewSoft);
+}
+let lastStageH = 0;
+function resizeViewSoft(){ const h = stage.getBoundingClientRect().height; if (Math.abs(h - lastStageH) > 1) { lastStageH = h; resizeView(); } }
+
+const HINTS = { brush:'ציירו על האזור לטשטוש', smart:'הקיפו אובייקט והוא יסומן אוטומטית' };
+const HINT_KEY = 'pxit.hint1';
+function maybeFirstHint(){
+  let seen = false; try { seen = !!localStorage.getItem(HINT_KEY); } catch {}
+  if (seen) return;
+  try { localStorage.setItem(HINT_KEY, '1'); } catch {}
+  toast('הקשה = הפעלה/כיבוי · לחיצה ארוכה = עריכה · הקשה על אזור ריק = הוספה', 7000);
+}
+function brushHint(){
+  if (S.bmode === 'smart'){
+    let seen = false; try { seen = !!localStorage.getItem('pxit.hintSmart'); localStorage.setItem('pxit.hintSmart', '1'); } catch {}
+    if (!seen) toast(HINTS.smart);
+  } else toast(HINTS.brush);
+}
+function setTool(t){
+  S.tool = t; st.sel = null; editBarOff(); hover = null; liveStroke = null; liveLasso = null; syncControls(); requestDraw();
+  if (t === 'brush') brushHint();
+}
+function refreshAllBtn(){
+  const img = cur(), b = $('allBtn');
+  const rs = img && !paint() ? activeRegions(img) : [];
+  b.hidden = !rs.length;
+  if (rs.length){ const allOn = rs.every(r => r.on); const key = allOn ? 'off' : 'on'; if (b.dataset.k !== key){ b.dataset.k = key; b.innerHTML = (allOn ? ICONS.eye : ICONS.eyeoff) + (allOn ? 'בטל הכל' : 'טשטש הכל'); } }
+}
+
+/* ====================================================================
+   WIRING
+   ==================================================================== */
+$('pickBig').onclick = () => $('file').click();
+$('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; importFiles(f); };
+$('cPrev').onclick = () => go(-1);
+$('cNext').onclick = () => go(1);
+$('zoomReset').onclick = resetZoom;
+$('allBtn').onclick = () => { const img = cur(); if (!img) return; setAll($('allBtn').dataset.k !== 'off' ? true : false); };
+$('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
+document.querySelectorAll('#tools button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.querySelectorAll('#styles button').forEach(b => b.onclick = () => { S.style = b.dataset.style; S.ver++; syncControls(); requestDraw(); });
+$('strength').oninput = e => { S.strength = +e.target.value; $('strengthVal').textContent = S.strength; S.ver++; requestDraw(); };
+$('brushSize').oninput = e => { S.brush = +e.target.value; requestDraw(); };
+document.querySelectorAll('#bmode button').forEach(b => b.onclick = () => {
+  S.bmode = b.dataset.bmode; try { localStorage.setItem('pxit.bmode', S.bmode); } catch {}
+  st.sel = null; editBarOff(); liveStroke = null; liveLasso = null; syncControls(); requestDraw(); brushHint();
+});
+$('eraseBtn').onclick = () => { S.erase = !S.erase; syncControls(); };
+$('bgBtn').onclick = () => {
+  const img = cur(); if (!img) return;
+  pushHistory(img); startFade(img); img.bg = !img.bg; img.gver++; touch(img);
+  if (img.bg && !img.bgMask) runWithOverlay([img], 'bg', 'מזהה אנשים לרקע');
+  syncControls(); requestDraw();
+};
+$('plateBtn').onclick = () => {
+  S.plates = !S.plates; S.ver++;
+  if (S.plates) runWithOverlay(st.images.slice(), 'plates', 'מזהה לוחיות');
+  st.images.forEach(updateThumb); syncControls(); requestDraw();
+};
+$('gearBtn').onclick = () => showSheet($('gearSheet'));
+$('gearClose').onclick = () => hideSheet($('gearSheet'));
+$('gearSheet').onclick = e => { if (e.target === e.currentTarget) hideSheet($('gearSheet')); };
+$('bgAll').onclick = () => {
+  const c = cur(); if (!c) return; const v = c.bg;
+  st.images.forEach(i => { if (i.bg !== v){ i.undo.push(snapshot(i)); i.redo.length = 0; i.bg = v; i.gver++; touch(i); } });
+  if (v) runWithOverlay(st.images.filter(i => i.bg), 'bg', 'מזהה אנשים לרקע');
+  hideSheet($('gearSheet')); toast(v ? 'טשטוש רקע הופעל לכל התמונות' : 'טשטוש רקע כובה בכל התמונות'); updateUndoUI(); requestDraw();
+};
+// export: exactly two actions, download or share
+let exScope = 'all';
+const canShareFiles = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files:[new File([new Blob(['x'])], 'a.jpg', { type:'image/jpeg' })] })); } catch { return false; } };
+function openExport(){
+  const n = st.images.length; if (!n) return;
+  exScope = 'all';
+  $('exScope').hidden = n < 2;
+  document.querySelectorAll('#exScope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scope === exScope)));
+  $('exShare').hidden = !canShareFiles();
+  showSheet($('exSheet'));
+}
+document.querySelectorAll('#exScope button').forEach(b => b.onclick = () => {
+  exScope = b.dataset.scope;
+  document.querySelectorAll('#exScope button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  placeAllInd(false);
+});
+const exImgs = () => (exScope === 'one' || st.images.length < 2) ? [cur()] : st.images.slice();
+$('shareTop').onclick = openExport;
+$('exSheet').onclick = e => { if (e.target === e.currentTarget) hideSheet($('exSheet')); };
+$('exShare').onclick = async () => { const imgs = exImgs(); hideSheet($('exSheet')); deliver(await exportMany(imgs)); };
+$('exDl').onclick = async () => { const imgs = exImgs(); hideSheet($('exSheet')); deliver(await exportMany(imgs), true); };
+$('progClose').onclick = closeProg;
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z'){ e.shiftKey ? redo() : undo(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1);
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel){ const r = cur() && cur().regions.find(q => q.id === st.sel); if (r) deleteRegion(r); }
+});
+new ResizeObserver(() => { lastStageH = stage.getBoundingClientRect().height; resizeView(); }).observe(stage);
+window.addEventListener('resize', resizeView);
+let allowUnload = false;
+window.addEventListener('beforeunload', e => { if (st.images.length && !allowUnload) { e.preventDefault(); e.returnValue = ''; } });
+
+/* hidden test hook */
+window.__PXIT_TEST__ = { smartCutCore, smartBrush, finishLasso, dbg: () => ({ G, smartBusy, tool: S.tool, sel: st.sel, jobs: Q.jobs.length, running: Q.running }), mock: MOCK, hitRegion, hitHandle, S, st, view, whenIdle, exportImage, exportMany, recompose, selectImage, importFiles, Q,
+  setBg(v){ const i = cur(); i.bg = v; i.gver++; touch(i); if (v) enqueue(i, 'bg', true); requestDraw(); } };
+
+renderChrome(); resizeView();
+
+/* ====================================================================
+   PWA: service worker (https / localhost only; the app works without it), update prompt, images shared from Android
+   ==================================================================== */
+(async () => {
+  // images sent through Android's share sheet: the service worker parked them in a cache and redirected here with ?share=1
+  const q = new URLSearchParams(location.search);
+  if (q.get('share') === '1' && 'caches' in window){
+    try {
+      const c = await caches.open('pxit-share'), keys = await c.keys(), files = [];
+      for (const k of keys){
+        const r = await c.match(k); if (!r) continue;
+        const b = await r.blob(); let name = 'image';
+        try { name = decodeURIComponent(r.headers.get('x-name') || 'image'); } catch {}
+        files.push(new File([b], name, { type: b.type || r.headers.get('content-type') || 'image/jpeg' }));
+      }
+      await caches.delete('pxit-share');
+      q.delete('share'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+      if (files.length) importFiles(files);
+    } catch (e){ console.warn('share import failed', e); }
+  }
+  const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!secure || !('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    const offer = w => {
+      const b = $('updToast'); b.hidden = false;
+      b.onclick = () => { b.disabled = true; w.postMessage({ type:'SKIP_WAITING' }); };
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing; if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); });
+    });
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded || !$('updToast').disabled) return; reloaded = true; allowUnload = true; location.reload(); });
+  } catch (e){ console.warn('service worker unavailable', e); }
+})();
+</script>
+</body>
+</html>
