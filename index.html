@@ -134,16 +134,33 @@ button:not(:disabled):active{transform:scale(.94)}
 .tg[aria-pressed=true] .sw{background:var(--primary)}
 .tg[aria-pressed=true] .sw::after{transform:translateX(0)}
 
-/* contextual third row */
-.ctx{display:flex;align-items:center;gap:10px;min-height:44px;animation:ctx-in var(--motion-state) ease}
+/* options of the active tool: a tinted sub-panel attached to the tool bar, with a caret pointing at the active tool */
+.opts{position:relative;margin-top:7px}
+.opts .caret{position:absolute;top:-5px;left:var(--cx,50%);width:12px;height:12px;margin-left:-6px;background:var(--primary-soft);transform:rotate(45deg);border-radius:2px;transition:left var(--motion-panel) var(--spring);pointer-events:none}
+.opts-in{position:relative;display:flex;flex-direction:column;gap:8px;background:var(--primary-soft);color:var(--on-primary-soft);border-radius:18px;padding:10px;overflow:hidden}
+.orow{display:flex;align-items:center;gap:10px;animation:ctx-in var(--motion-state) ease}
+.orow.col{flex-direction:column;align-items:stretch;gap:6px}
 @keyframes ctx-in{from{opacity:0;transform:translateY(4px)}}
-.ctx .seg{flex:0 0 156px}
+.opts .seg{background:var(--surface)}
+.opts .seg button{height:38px}
+.hint{margin:0;font-size:12.5px;line-height:18px;color:var(--on-primary-soft);opacity:.88;text-align:center}
+.dotbox{width:36px;height:36px;display:grid;place-items:center;flex:none}
+.dotbox i{display:block;width:var(--d,18px);height:var(--d,18px);border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--surface);transition:width var(--motion-content) ease,height var(--motion-content) ease}
 .chip{border:1px solid var(--outline);background:transparent;border-radius:999px;height:40px;padding:0 14px;font-weight:600;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex:none}
 .chip svg{width:19px;height:19px}
 .chip[aria-pressed=true]{background:var(--primary-soft);border-color:var(--primary);color:var(--on-primary-soft)}
+.opts .chip{height:36px;background:var(--surface);border-color:transparent;color:var(--text)}
+.opts .chip[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
 .lbl{font-size:12px;color:var(--muted);flex:none}
 input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-width:0;margin:0;direction:ltr}
 .val{font-size:12px;color:var(--muted);width:24px;text-align:end;flex:none}
+/* global blur style: always the same place, at the bottom */
+.styl{display:flex;flex-direction:column;gap:6px;padding:8px 6px 2px;border-top:1px solid var(--outline-soft);margin-top:2px}
+.sty-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--muted)}
+.sty-h .sv{font-weight:600}
+.sty-h .sv b{color:var(--text);font-weight:700;display:inline-block;min-width:2ch;text-align:end}
+.sty-b{display:flex;align-items:center;gap:12px}
+.sty-b .seg{flex:0 0 150px}
 
 /* thumbs */
 #thumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px 4px 3px}
@@ -259,8 +276,9 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
   #thumbs{flex:1 1 100%;gap:12px;padding:8px 6px 6px}
   .th,.addth{width:68px;height:68px;border-radius:16px}
   .panel{display:contents}
-  .tbar{flex:1.5 1 400px;gap:12px}
-  .ctx{flex:1 1 270px}
+  .tbar{flex:1 1 100%;gap:12px}
+  .opts{flex:1 1 300px}
+  .styl{flex:1 1 300px;border-top:0;margin-top:0}
   .seg.tools button{height:62px}
   .tg{height:68px}
 }
@@ -283,9 +301,6 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
   .seg.tools button{height:60px}
   .tgs{flex:none}
   .tg{height:72px}
-  .ctx{flex-wrap:wrap;gap:10px;min-height:0}
-  .ctx .seg{flex:1 1 100%}
-  .ctx input[type=range]{flex:1 1 140px}
   .panel-only{display:flex;margin-top:auto}
   .pill#allBtn{display:none}
   #toasts{top:76px}
@@ -359,26 +374,35 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
         <button class="tg" id="plateBtn" aria-pressed="false"><span data-i="car" style="display:contents"></span>לוחיות<i class="sw"></i></button>
       </div>
     </div>
-    <div class="ctx" id="styleRow">
-      <div class="seg" id="styles" role="group">
-        <i class="ind"></i>
-        <button data-style="blur" aria-pressed="true">טשטוש</button>
-        <button data-style="pix" aria-pressed="false">פיקסלים</button>
+    <div class="opts" id="toolOpts">
+      <i class="caret" aria-hidden="true"></i>
+      <div class="opts-in" id="optsIn">
+        <div class="orow" id="faceRow"><p class="hint">הקשה = הפעלה/כיבוי · לחיצה ארוכה = עריכה</p></div>
+        <div class="orow col" id="modeRow" hidden>
+          <div class="seg" id="bmode" role="group">
+            <i class="ind"></i>
+            <button data-bmode="smart" aria-pressed="true"><span data-i="lasso" style="display:contents"></span>חכמה</button>
+            <button data-bmode="plain" aria-pressed="false"><span data-i="brush" style="display:contents"></span>רגילה</button>
+          </div>
+          <p class="hint" id="modeHint">הקיפו אובייקט</p>
+        </div>
+        <div class="orow" id="sizeRow" hidden>
+          <span class="dotbox" aria-hidden="true"><i id="sizeDot"></i></span>
+          <input type="range" id="brushSize" min="10" max="110" value="36" aria-label="גודל מברשת">
+          <button class="chip" id="eraseBtn" aria-pressed="false"><span data-i="eraser" style="display:contents"></span>מחיקה</button>
+        </div>
       </div>
-      <input type="range" id="strength" min="0" max="100" value="60" aria-label="עוצמה">
-      <span class="val num" id="strengthVal">60</span>
     </div>
-    <div class="ctx" id="modeRow" hidden>
-      <div class="seg" id="bmode" role="group">
-        <i class="ind"></i>
-        <button data-bmode="smart" aria-pressed="true">חכמה</button>
-        <button data-bmode="plain" aria-pressed="false">רגילה</button>
+    <div class="styl" id="styleRow">
+      <div class="sty-h"><span>סגנון טשטוש</span><span class="sv">עוצמה <b class="num" id="strengthVal">60</b></span></div>
+      <div class="sty-b">
+        <div class="seg" id="styles" role="group">
+          <i class="ind"></i>
+          <button data-style="blur" aria-pressed="true">טשטוש</button>
+          <button data-style="pix" aria-pressed="false">פיקסלים</button>
+        </div>
+        <input type="range" id="strength" min="0" max="100" value="60" aria-label="עוצמה">
       </div>
-      <button class="chip" id="eraseBtn" aria-pressed="false"><span data-i="eraser" style="display:contents"></span>מחיקה</button>
-    </div>
-    <div class="ctx" id="sizeRow" hidden>
-      <span class="lbl">גודל</span>
-      <input type="range" id="brushSize" min="10" max="110" value="36" aria-label="גודל מברשת">
     </div>
     <button class="btn tonal panel-only" id="allBtn2" hidden></button>
     </div>
@@ -590,8 +614,8 @@ function placeInd(box, instant){
   ind.style.transform = `translateX(${sel.offsetLeft}px)`;
   if (instant || reduced()){ void ind.offsetWidth; requestAnimationFrame(() => box.classList.remove('noanim')); }
 }
-function placeAllInd(instant){ document.querySelectorAll('.seg,.tbar').forEach(b => placeInd(b, instant)); }
-if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => placeInd(e.target, true))); document.querySelectorAll('.seg,.tbar').forEach(b => ro.observe(b)); }
+function placeAllInd(instant){ document.querySelectorAll('.seg,.tbar').forEach(b => placeInd(b, instant)); try { placeCaret(); } catch {} }
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => { es.forEach(e => placeInd(e.target, true)); try { placeCaret(); } catch {} }); document.querySelectorAll('.seg,.tbar,#toolOpts').forEach(b => ro.observe(b)); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeAllInd(true));
 paintIcons(); applyTheme(themeNow);
 
@@ -2243,13 +2267,34 @@ function updateThumb(img){
   ovTile(img);
   if (img === cur()) updateUndoUI();
 }
+let optsSig = '';
+// the options panel grows/shrinks with a spring when the tool or brush mode changes
+function animateOpts(apply){
+  const el = $('optsIn');
+  if (!el || reduced() || !el.offsetHeight){ apply(); return; }
+  const h0 = el.offsetHeight; el.style.transition = 'none'; el.style.height = h0 + 'px';
+  apply(); el.style.height = 'auto'; const h1 = el.offsetHeight; el.style.height = h0 + 'px'; void el.offsetHeight;
+  el.style.transition = 'height var(--motion-panel) var(--spring)'; el.style.height = h1 + 'px';
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.transition = ''; el.style.height = ''; }, 340);
+}
+function sizeDotUpdate(){ $('sizeDot').style.setProperty('--d', (8 + (S.brush - 10) / 100 * 26).toFixed(1) + 'px'); }
+function placeCaret(){
+  const o = $('toolOpts'), t = document.querySelector('#tools button.tool[aria-pressed=true]');
+  if (!o || !t || !o.offsetWidth) return;
+  const a = o.getBoundingClientRect(), b = t.getBoundingClientRect();
+  o.style.setProperty('--cx', (b.left + b.width / 2 - a.left).toFixed(1) + 'px');
+}
 function syncControls(){
   const img = cur();
   document.querySelectorAll('#tools button.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool)));
   document.querySelectorAll('#styles button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === S.style)));
   const br = S.tool === 'brush', pl = paint();
-  $('modeRow').hidden = !br; $('sizeRow').hidden = !pl; $('styleRow').hidden = pl;
-  $('eraseBtn').hidden = !pl;
+  const sig = S.tool + '|' + S.bmode;
+  const applyOpts = () => { $('faceRow').hidden = br; $('modeRow').hidden = !br; $('sizeRow').hidden = !pl; $('eraseBtn').hidden = !pl; };
+  if (optsSig && optsSig !== sig) animateOpts(applyOpts); else applyOpts();
+  optsSig = sig;
+  $('modeHint').textContent = S.bmode === 'smart' ? 'הקיפו אובייקט' : 'ציירו על האזור';
+  sizeDotUpdate();
   document.querySelectorAll('#bmode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bmode === S.bmode)));
   $('eraseBtn').setAttribute('aria-pressed', String(S.erase));
   $('bgBtn').setAttribute('aria-pressed', String(!!(img && img.bg)));
@@ -2257,8 +2302,8 @@ function syncControls(){
   $('strength').value = S.strength; $('strengthVal').textContent = S.strength;
   $('brushSize').value = S.brush;
   updateCursor();
-  placeAllInd(false); refreshAllBtn();
-  requestAnimationFrame(resizeViewSoft);
+  placeAllInd(false); refreshAllBtn(); placeCaret();
+  requestAnimationFrame(() => { placeCaret(); resizeViewSoft(); });
 }
 let lastStageH = 0;
 function resizeViewSoft(){ const h = stage.getBoundingClientRect().height; if (Math.abs(h - lastStageH) > 1) { lastStageH = h; resizeView(); } }
@@ -2302,7 +2347,7 @@ $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
 document.querySelectorAll('#tools button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 document.querySelectorAll('#styles button').forEach(b => b.onclick = () => { S.style = b.dataset.style; S.ver++; syncControls(); requestDraw(); });
 $('strength').oninput = e => { S.strength = +e.target.value; $('strengthVal').textContent = S.strength; S.ver++; requestDraw(); };
-$('brushSize').oninput = e => { S.brush = +e.target.value; requestDraw(); };
+$('brushSize').oninput = e => { S.brush = +e.target.value; sizeDotUpdate(); requestDraw(); };
 function setBmode(m){
   S.bmode = m; try { localStorage.setItem('pxit.bmode', S.bmode); } catch {}
   st.sel = null; editBarOff(); liveStroke = null; liveLasso = null; syncControls(); requestDraw(); brushHint();
