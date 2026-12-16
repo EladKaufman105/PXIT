@@ -100,6 +100,7 @@ button:not(:disabled):active{transform:scale(.94)}
 #editBar button{height:40px;min-width:76px;padding:0 14px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700}
 #editBar button svg{width:19px;height:19px}
 #editBar #ebDel{color:#ff8a8a}
+#editBar #ebRot{min-width:64px;padding:0 12px;animation:bar-in var(--motion-state) var(--spring)}
 @keyframes bar-in{from{opacity:0;transform:scale(.85)}}
 
 /* floating bottom bar */
@@ -428,7 +429,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 <div class="sheet-back" id="kbSheet" hidden>
   <div class="sheet kbsheet">
     <h3 class="sheet-title">קיצורי מקלדת</h3>
-    <div class="kbgrid"><div class="kb"><span>ביטול</span><kbd>Ctrl + Z</kbd></div><div class="kb"><span>שחזור</span><kbd>Ctrl + Shift + Z &nbsp;/&nbsp; Ctrl + Y</kbd></div><div class="kb"><span>תמונה קודמת / הבאה</span><kbd>→ &nbsp; ←</kbd></div><div class="kb"><span>כלי פנים</span><kbd>F</kbd></div><div class="kb"><span>מברשת</span><kbd>B</kbd></div><div class="kb"><span>מברשת חכמה / רגילה</span><kbd>S</kbd></div><div class="kb"><span>גודל מברשת</span><kbd>[ &nbsp; ]</kbd></div><div class="kb"><span>מחיקת האזור שבעריכה</span><kbd>Delete</kbd></div><div class="kb"><span>התאמה למסך</span><kbd>0</kbd></div><div class="kb"><span>ייצוא</span><kbd>Ctrl + S &nbsp;/&nbsp; Ctrl + E</kbd></div><div class="kb"><span>סגירה / יציאה ממצב עריכה</span><kbd>Esc</kbd></div><div class="kb"><span>הזזת התמונה (גם לחצן אמצעי)</span><kbd>Space + גרירה</kbd></div><div class="kb"><span>זום לפי העכבר</span><kbd>גלגלת</kbd></div><div class="kb"><span>תפריט לאזור</span><kbd>לחצן ימני</kbd></div><div class="kb"><span>קיצורים</span><kbd>?</kbd></div></div>
+    <div class="kbgrid"><div class="kb"><span>ביטול</span><kbd>Ctrl + Z</kbd></div><div class="kb"><span>שחזור</span><kbd>Ctrl + Shift + Z &nbsp;/&nbsp; Ctrl + Y</kbd></div><div class="kb"><span>תמונה קודמת / הבאה</span><kbd>→ &nbsp; ←</kbd></div><div class="kb"><span>כלי פנים</span><kbd>F</kbd></div><div class="kb"><span>מברשת</span><kbd>B</kbd></div><div class="kb"><span>מברשת חכמה / רגילה</span><kbd>S</kbd></div><div class="kb"><span>גודל מברשת</span><kbd>[ &nbsp; ]</kbd></div><div class="kb"><span>מחיקת האזור שבעריכה</span><kbd>Delete</kbd></div><div class="kb"><span>סיבוב האזור שבעריכה ב־15°</span><kbd>R &nbsp;/&nbsp; Shift + R</kbd></div><div class="kb"><span>סיבוב האזור שבעריכה ב־5°</span><kbd>Shift + גלגלת</kbd></div><div class="kb"><span>התאמה למסך</span><kbd>0</kbd></div><div class="kb"><span>ייצוא</span><kbd>Ctrl + S &nbsp;/&nbsp; Ctrl + E</kbd></div><div class="kb"><span>סגירה / יציאה ממצב עריכה</span><kbd>Esc</kbd></div><div class="kb"><span>הזזת התמונה (גם לחצן אמצעי)</span><kbd>Space + גרירה</kbd></div><div class="kb"><span>זום לפי העכבר</span><kbd>גלגלת</kbd></div><div class="kb"><span>תפריט לאזור</span><kbd>לחצן ימני</kbd></div><div class="kb"><span>קיצורים</span><kbd>?</kbd></div></div>
     <button class="btn ghost" id="kbClose">סגירה</button>
   </div>
 </div>
@@ -632,7 +633,17 @@ function status(key, text){
 /* ====================================================================
    REGIONS / HISTORY
    ==================================================================== */
-function newRegion(o){ return Object.assign({ id: ++uid, kind:'ellipse', src:'manual', on:true }, o); }
+function newRegion(o){ return Object.assign({ id: ++uid, kind:'ellipse', src:'manual', on:true, rot:0 }, o); }
+// rotation (ellipses): angle `rot` in radians, clockwise, around the centre, applied in PIXEL space (rw/rh are normalised to different axes)
+const TAU = Math.PI * 2, DEG = Math.PI / 180, SNAP_DEG = 5;
+function normRot(a){ return ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; }
+function snapRot(a){ const q = Math.PI / 2, n = Math.round(a / q) * q; return Math.abs(a - n) <= SNAP_DEG * DEG ? n : a; }
+function rotExt(a, b, t){ if (!t) return [a, b]; const c = Math.cos(t), s = Math.sin(t); return [Math.hypot(a * c, b * s), Math.hypot(a * s, b * c)]; }
+function ellipseHit(r, W, H, nx, ny, tolPx){
+  const t = r.rot || 0, dx = (nx - r.cx) * W, dy = (ny - r.cy) * H;
+  let u = dx, v = dy; if (t){ const c = Math.cos(t), s = Math.sin(t); u = dx * c + dy * s; v = -dx * s + dy * c; }
+  const A = r.rw * W + tolPx, B = r.rh * H + tolPx; return (u / A) * (u / A) + (v / B) * (v / B) <= 1;
+}
 function activeRegions(img){ return img.regions.filter(r => r.src !== 'plate' || S.plates); }
 function badgeCount(img){ return activeRegions(img).filter(r => r.on).length; }
 
@@ -847,22 +858,24 @@ function blurCrop(src, x, y, w, h, c, style){
 }
 
 function renderItem(src, W, H, r, k, owner){
-  const bx = (r.cx - r.rw) * W, by = (r.cy - r.rh) * H, bw = r.rw * 2 * W, bh = r.rh * 2 * H;
-  if (bw < 1 || bh < 1) return null;
-  const ref = r.kind === 'ellipse' ? Math.min(bw, bh) : Math.max(bw, bh) * (r.kind === 'mask' ? 0.8 : 1);
+  const rot = r.kind === 'ellipse' ? (r.rot || 0) : 0;
+  const ra = r.rw * W, rb = r.rh * H, [ea, eb] = rotExt(ra, rb, rot);
+  const bx = r.cx * W - ea, by = r.cy * H - eb, bw = ea * 2, bh = eb * 2;
+  if (ra * 2 < 1 || rb * 2 < 1) return null;
+  const ref = r.kind === 'ellipse' ? Math.min(ra, rb) * 2 : Math.max(bw, bh) * (r.kind === 'mask' ? 0.8 : 1);
   const c = cellSize(ref, k), f = Math.max(1.2 * k, ref * 0.05);
   const pad = Math.ceil(Math.max(c * 1.5, f * 3, 3));
   const x0 = Math.max(0, Math.floor(bx - pad)), y0 = Math.max(0, Math.floor(by - pad));
   const x1 = Math.min(W, Math.ceil(bx + bw + pad)), y1 = Math.min(H, Math.ceil(by + bh + pad));
   const ow = x1 - x0, oh = y1 - y0; if (ow < 1 || oh < 1) return null;
-  const key = [r.id, r.kind, r.mask ? r.mask.id : 0, Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh), S.style, S.strength, W].join('|');
+  const key = [r.id, r.kind, r.mask ? r.mask.id : 0, Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh), Math.round(rot * 1000), S.style, S.strength, W].join('|');
   if (owner && owner._pc.has(key)) return owner._pc.get(key);
 
   const patch = blurCrop(src, x0, y0, ow, oh, c, S.style);
   const pc = patch.getContext('2d');
   const shape = mk(ow, oh), sc = shape.getContext('2d'); sc.fillStyle = '#fff';
   const ex = bx - x0, ey = by - y0;
-  if (r.kind === 'ellipse'){ sc.beginPath(); sc.ellipse(ex + bw / 2, ey + bh / 2, bw / 2, bh / 2, 0, 0, Math.PI * 2); sc.fill(); }
+  if (r.kind === 'ellipse'){ sc.beginPath(); sc.ellipse(ex + bw / 2, ey + bh / 2, ra, rb, rot, 0, Math.PI * 2); sc.fill(); }
   else if (r.kind === 'rect'){ sc.fillRect(ex, ey, bw, bh); }
   else if (r.kind === 'mask'){
     const d = Math.max(1, ref * 0.025);
@@ -945,7 +958,7 @@ function recompose(img){
    ==================================================================== */
 const cv = $('view'), vctx = cv.getContext('2d');
 const view = { s:1, tx:0, ty:0, fit:1, user:false, w:0, h:0, dpr:1 };
-let hoverId = 0, spaceDown = false, stageHover = false, panningNow = false, lastPtype = 'touch';
+let hoverH = false, hoverId = 0, spaceDown = false, stageHover = false, panningNow = false, lastPtype = 'touch';
 let hover = null, liveStroke = null, liveLasso = null, drawQueued = false, swipeDx = 0;
 
 function resizeView(){
@@ -1006,8 +1019,34 @@ function requestDraw(){
 
 function regionBox(r, img){
   const W = img.work.width, H = img.work.height;
-  return { x0: view.tx + (r.cx - r.rw) * W * view.s, y0: view.ty + (r.cy - r.rh) * H * view.s,
-           x1: view.tx + (r.cx + r.rw) * W * view.s, y1: view.ty + (r.cy + r.rh) * H * view.s };
+  const [ea, eb] = rotExt(r.rw * W, r.rh * H, r.kind === 'ellipse' ? (r.rot || 0) : 0);
+  const cx = view.tx + r.cx * W * view.s, cy = view.ty + r.cy * H * view.s;
+  return { x0: cx - ea * view.s, y0: cy - eb * view.s, x1: cx + ea * view.s, y1: cy + eb * view.s };
+}
+// screen-space geometry of a region: centre, semi-axes, rotation
+function geom(r, img){
+  const W = img.work.width, H = img.work.height;
+  return { cx: view.tx + r.cx * W * view.s, cy: view.ty + r.cy * H * view.s, hw: r.rw * W * view.s, hh: r.rh * H * view.s, rot: r.kind === 'ellipse' ? (r.rot || 0) : 0 };
+}
+function rotPt(g, x, y){ const c = Math.cos(g.rot), s = Math.sin(g.rot); return [g.cx + x * c - y * s, g.cy + x * s + y * c]; }
+const CORN = [[-1, -1], [1, -1], [1, 1], [-1, 1]], ROT_GAP = 30, ROT_R = 14;
+function rotHandlePos(r, img){
+  const g = geom(r, img), [x, y] = rotPt(g, 0, -(g.hh + ROT_GAP));
+  return [clamp(x, ROT_R + 2, view.w - ROT_R - 2), clamp(y, ROT_R + 2, view.h - ROT_R - 2)];
+}
+let rotLive = null;   // { id, snap } while a rotation gesture is running (shows the angle readout)
+function setRot(r, ang, soft, img){
+  let a = normRot(ang), snapped = false;
+  if (soft){ const q = snapRot(a); if (q !== a){ a = normRot(q); snapped = true; } }
+  if (rotLive){ if (snapped && !rotLive.snap){ r.snapT = performance.now(); try { navigator.vibrate && navigator.vibrate(5); } catch {} } rotLive.snap = snapped; }
+  r.rot = a; touch(img); requestDraw();
+}
+const RESET_ICON = '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.5v4h4"/></svg>';
+function drawRotIcon(c, x, y, rad){
+  c.save(); c.translate(x, y); c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); c.arc(0, 0, rad, -2.3, 2.9); c.stroke();
+  c.beginPath(); c.moveTo(rad * .55, rad * .95); c.lineTo(rad * 1.0, rad * .35); c.lineTo(rad * .35, rad * .1); c.stroke();
+  c.restore();
 }
 const EYE_OFF = new Path2D('M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z');
 // floating bar above the region being edited (DOM, so it gets real buttons)
@@ -1021,9 +1060,20 @@ function positionEditBar(img, r){
   const md = $('ebMode'); if (md){ const k = r.mode; if (md.dataset.k !== k){ md.dataset.k = k; md.innerHTML = ICONS.lasso + (k === 'full' ? 'חכם' : 'כל ההקפה'); } }
   const tg = $('ebToggle'), key = r.on ? '1' : '0';
   if (tg.dataset.k !== key){ tg.dataset.k = key; tg.innerHTML = (r.on ? ICONS.eyeoff : ICONS.eye) + (r.on ? 'הצג' : 'טשטש'); }
+  const rb = $('ebRot'), hasRot = r.kind === 'ellipse' && Math.abs(r.rot || 0) > 0.002;
+  if (hasRot && !rb){
+    const q = document.createElement('button'); q.id = 'ebRot'; q.setAttribute('aria-label', 'איפוס סיבוב'); q.innerHTML = RESET_ICON + '0°';
+    q.onclick = () => { const img = cur(), z = img && img.regions.find(t => t.id === st.sel); if (z && z.rot){ pushHistory(img); z.rot = 0; z.snapT = performance.now(); afterEdit(img); } };
+    bar.insertBefore(q, $('ebDel'));
+  } else if (!hasRot && rb) rb.remove();
   const bw = bar.offsetWidth || 168, bh = bar.offsetHeight || 46;
-  let x = (b.x0 + b.x1) / 2 - bw / 2, y = b.y0 - bh - 14;
-  if (y < 6) y = Math.min(b.y1 + 14, view.h - bh - 6);
+  let top = b.y0, bot = b.y1;
+  if (r.kind === 'ellipse'){
+    const [, hy] = rotHandlePos(r, img), g = geom(r, img); top = Math.min(top, hy - ROT_R); bot = Math.max(bot, hy + ROT_R);
+    for (const [sx, sy] of CORN){ const cy2 = rotPt(g, sx * g.hw, sy * g.hh)[1]; top = Math.min(top, cy2 - 10); bot = Math.max(bot, cy2 + 10); }
+  }
+  let x = (b.x0 + b.x1) / 2 - bw / 2, y = top - bh - 10;
+  if (y < 6) y = Math.min(bot + 10, view.h - bh - 6);
   bar.style.left = clamp(x, 6, view.w - bw - 6) + 'px'; bar.style.top = clamp(y, 6, view.h - bh - 6) + 'px';
 }
 function mkBar(bar, r){
@@ -1035,7 +1085,6 @@ function mkBar(bar, r){
   if (r.smart){ const m = document.createElement('button'); m.id = 'ebMode'; m.onclick = () => { const img = cur(); const q = img && img.regions.find(z => z.id === st.sel); if (q) toggleSmartMode(img, q); }; bar.append(m); }
   bar.append(d);
 }
-function corners(b){ return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]]; }
 function draw(){
   const img = cur();
   const c = vctx; c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -1065,28 +1114,28 @@ function draw(){
         if (r.pop){ const p = (now - r.pop) / 300; if (p >= 1) r.pop = 0; else { k *= 1 + 0.16 * Math.sin(p * Math.PI); animating = true; } }
         if (r.born){ const p = (now - r.born) / 340; if (p >= 1) r.born = 0; else { const e = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2); k *= Math.max(.05, e); animating = true; } }
       }
-      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2 * k, hh = (b.y1 - b.y0) / 2 * k;
+      const g0 = geom(r, img), cx = g0.cx, cy = g0.cy, hw = g0.hw * k, hh = g0.hh * k, rot = g0.rot, gk = { cx, cy, rot };
       const hov = r.id === hoverId && !editing;
       c.lineWidth = editing || hov ? 2.5 : 1.5;
       c.strokeStyle = r.on ? acc : 'rgba(255,255,255,.9)';
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = r.on ? 0 : 3;
       c.setLineDash(r.on ? [] : [6, 5]);
-      if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, 0, 0, 6.2832); c.stroke(); }
+      if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, rot, 0, 6.2832); c.stroke(); }
       else if (r.kind === 'rect'){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
       else if (r.kind === 'mask' && (!r.on || editing || hov)){ c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); }
       c.setLineDash([]); c.shadowBlur = 0;
       if (hov){   // mouse hover: soft fill + corner handles
         c.save(); c.globalAlpha = .14; c.fillStyle = acc;
-        if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, 0, 0, 6.2832); c.fill(); } else c.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
+        if (r.kind === 'ellipse'){ c.beginPath(); c.ellipse(cx, cy, hw, hh, rot, 0, 6.2832); c.fill(); } else c.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
         c.restore();
-        for (const [px, py] of [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]]){
+        for (const [px, py] of CORN.map(([sx, sy]) => rotPt(gk, sx * hw, sy * hh))){
           c.beginPath(); c.arc(px, py, 4, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = acc; c.stroke();
         }
       }
       if (!r.on){
         const br = clamp(Math.min(hw, hh) * 0.55, 7, 11);
         if (Math.min(hw, hh) >= 9){
-          const bx = cx, by = cy - hh;
+          const [bx, by] = rotPt(gk, 0, -hh);
           c.beginPath(); c.arc(bx, by, br, 0, 6.2832); c.fillStyle = 'rgba(16,18,34,.92)'; c.fill();
           c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke();
           c.save(); c.translate(bx - br * .62, by - br * .62); c.scale(br * 1.24 / 24, br * 1.24 / 24); c.fillStyle = '#fff'; c.fill(EYE_OFF); c.restore();
@@ -1096,14 +1145,33 @@ function draw(){
     // edit mode: finger-sized resize handles
     const r = img.regions.find(q => q.id === st.sel);
     if (r && activeRegions(img).includes(r)){
-      const b = regionBox(r, img);
+      const g = geom(r, img);
+      c.save(); c.translate(g.cx, g.cy); c.rotate(g.rot);
       c.strokeStyle = acc; c.lineWidth = 1; c.setLineDash([3, 4]);
-      c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.setLineDash([]);
+      c.strokeRect(-g.hw, -g.hh, g.hw * 2, g.hh * 2); c.setLineDash([]); c.restore();
       if (r.kind !== 'mask'){
-        const hr = clamp(0.18 * Math.min(b.x1 - b.x0, b.y1 - b.y0), 5.5, 9);
-        for (const [x, y] of corners(b)){
+        const hr = clamp(0.18 * Math.min(g.hw, g.hh) * 2, 5.5, 9);
+        for (const [x, y] of CORN.map(([sx, sy]) => rotPt(g, sx * g.hw, sy * g.hh))){
           c.beginPath(); c.arc(x, y, hr, 0, 6.2832); c.fillStyle = '#fff'; c.fill();
           c.lineWidth = 3; c.strokeStyle = acc; c.stroke();
+        }
+      }
+      if (r.kind === 'ellipse'){   // rotate handle: round button just outside the top edge, joined by a thin line
+        const [hx, hy] = rotHandlePos(r, img), [tx, ty] = rotPt(g, 0, -g.hh);
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(hx, hy); c.strokeStyle = acc; c.lineWidth = 1.5; c.stroke();
+        let sk = 1; if (r.snapT){ const p = (now - r.snapT) / 340; if (p >= 1 || reduced()) r.snapT = 0; else { sk = 1 + 0.32 * Math.sin(p * Math.PI) * (1 - p * .4); animating = true; } }
+        const rr = ROT_R * sk;
+        c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 6;
+        c.beginPath(); c.arc(hx, hy, rr, 0, 6.2832); c.fillStyle = rotLive && rotLive.id === r.id ? acc : 'rgba(16,18,34,.94)'; c.fill(); c.restore();
+        c.beginPath(); c.arc(hx, hy, rr, 0, 6.2832); c.lineWidth = 2; c.strokeStyle = acc; c.stroke();
+        drawRotIcon(c, hx, hy, rr * .52);
+        if (rotLive && rotLive.id === r.id){
+          let deg = Math.round(normRot(r.rot || 0) / DEG); if (deg === -180) deg = 180;
+          const txt = deg + '°'; c.font = '700 13px system-ui, sans-serif'; const tw = c.measureText(txt).width + 18;
+          let ux = hx - g.cx, uy = hy - g.cy; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+          const px = clamp(hx + ux * 42, tw / 2 + 4, view.w - tw / 2 - 4), py = clamp(hy + uy * 36, 16, view.h - 16);
+          c.beginPath(); c.roundRect(px - tw / 2, py - 12, tw, 24, 12); c.fillStyle = rotLive.snap ? acc : 'rgba(16,18,34,.94)'; c.fill();
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = rotLive.snap ? '#0b0d1c' : '#fff'; c.fillText(txt, px, py + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
         }
       }
     }
@@ -1157,7 +1225,7 @@ function hitRegion(img, px, py){
     for (const r of activeRegions(img)){
       let hit = false;
       if (r.kind === 'ellipse'){
-        const dx = (nx - r.cx) / (r.rw + tolx), dy = (ny - r.cy) / (r.rh + toly); hit = dx * dx + dy * dy <= 1;
+        hit = ellipseHit(r, W, H, nx, ny, tol / view.s);
       } else if (r.kind === 'rect'){
         hit = Math.abs(nx - r.cx) <= r.rw + tolx && Math.abs(ny - r.cy) <= r.rh + toly;
       } else if (Math.abs(nx - r.cx) <= r.rw + tolx && Math.abs(ny - r.cy) <= r.rh + toly){
@@ -1172,9 +1240,10 @@ function hitRegion(img, px, py){
 function hitHandle(img, px, py){
   const r = img.regions.find(q => q.id === st.sel);
   if (!r || !activeRegions(img).includes(r) || paint() || r.kind === 'mask') return null;
-  const b = regionBox(r, img);
-  const cs = corners(b); let bi = -1;
-  let bd = clamp(0.5 * Math.min(b.x1 - b.x0, b.y1 - b.y0), 16, 28);   // finger-sized (>= 32px target)
+  const g = geom(r, img);
+  if (r.kind === 'ellipse'){ const [hx, hy] = rotHandlePos(r, img); if (Math.hypot(px - hx, py - hy) <= ROT_R + 8) return { r, type:'rotate' }; }
+  const cs = CORN.map(([sx, sy]) => rotPt(g, sx * g.hw, sy * g.hh)); let bi = -1;
+  let bd = clamp(0.5 * Math.min(g.hw, g.hh) * 2, 16, 28);   // finger-sized (>= 32px target)
   cs.forEach(([x, y], i) => { const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; bi = i; } });
   return bi >= 0 ? { r, type:'resize', corner: bi } : null;
 }
@@ -1221,16 +1290,30 @@ function endPointer(e, cancel){
   const [x, y] = local(e);
   ptrs.delete(e.pointerId);
   if (panningNow){ panningNow = false; updateCursor(); }
-  if (pinch){ if (ptrs.size < 2){ pinch = null; G = { mode:'none' }; settleZoom(); } return; }
+  if (pinch){ if (ptrs.size < 2){ const eng = pinch.eng; pinch = null; G = { mode:'none' }; if (eng){ rotLive = null; afterEdit(cur()); } else settleZoom(); } return; }
   if (G && ptrs.size === 0) endSingle(x, y, cancel);
 }
 stage.addEventListener('pointerup', e => endPointer(e, false));
 stage.addEventListener('pointercancel', e => endPointer(e, true));
 stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size){ hover = null; hoverId = 0; stageHover = false; requestDraw(); } });
 stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') stageHover = true; });
+let wheelAcc = 0, wheelT = 0;
 stage.addEventListener('wheel', e => {
   if (!cur()) return; e.preventDefault();
-  const [x, y] = local(e); zoomAt(x, y, view.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+  const [x, y] = local(e);
+  if (e.shiftKey && st.sel && !paint()){   // Shift + wheel over the selected ellipse: rotate in 5 degree steps
+    const img = cur(), r = hitRegion(img, x, y);
+    if (r && r.id === st.sel && r.kind === 'ellipse'){
+      wheelAcc += e.deltaY || e.deltaX;
+      while (Math.abs(wheelAcc) >= 50){
+        const dir = wheelAcc > 0 ? 1 : -1; wheelAcc -= dir * 50;
+        const now = performance.now(); if (now - wheelT > 700) pushHistory(img); wheelT = now;
+        const st5 = 5 * DEG; r.rot = normRot(Math.round(((r.rot || 0) + dir * st5) / st5) * st5); touch(img); afterEdit(img);
+      }
+      return;
+    }
+  }
+  zoomAt(x, y, view.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
 }, { passive:false });
 
 function startSingle(x, y){
@@ -1254,6 +1337,7 @@ function cancelSingle(){
   if (G && G.mode === 'lasso'){ liveLasso = null; }
   if (G && G.lp) clearTimeout(G.lp);
   if (G && G.mode === 'brush'){ liveStroke = null; }
+  if (rotLive){ rotLive = null; }
   if (G && G.swiping){ cv.style.transform = ''; }
   G = null; requestDraw();
 }
@@ -1285,6 +1369,10 @@ function moveSingle(x, y){
     else G.mode = 'none';
   }
   if (G.mode === 'handle' && dist > TAP_MOVE_PX && G.handle.type === 'resize' && !G.pushed){ pushHistory(img); G.pushed = true; G.moved = true; }
+  if (G.mode === 'handle' && dist > TAP_MOVE_PX && G.handle.type === 'rotate' && !G.pushed){
+    pushHistory(img); G.pushed = true; const r = G.handle.r, g = geom(r, img);
+    G.rc = [g.cx, g.cy]; G.ro = (r.rot || 0) - Math.atan2(G.x0 - g.cx, -(G.y0 - g.cy)); rotLive = { id: r.id, snap: false };
+  }
   if (G.mode === 'handle' && dist > TAP_MOVE_PX) G.moved = true;
   if (G.mode === 'long' && dist > TAP_MOVE_PX){ G.mode = 'move'; G.moved = true; pushHistory(img); G.pushed = true; }
   if (G.mode === 'lasso'){
@@ -1295,14 +1383,15 @@ function moveSingle(x, y){
   if (G.mode === 'move'){
     const r = G.target; r.cx += dx / view.s / W; r.cy += dy / view.s / H; touch(img); requestDraw();
   } else if (G.mode === 'handle' && G.handle.type === 'resize' && G.pushed){
-    const r = G.handle.r, [ix, iy] = toImg(x, y), px = ix / W, py = iy / H;
-    const x0 = r.cx - r.rw, x1 = r.cx + r.rw, y0 = r.cy - r.rh, y1 = r.cy + r.rh;
-    const fx = [x1, x0, x0, x1][G.handle.corner], fy = [y1, y1, y0, y0][G.handle.corner];
-    const minx = 8 / W, miny = 8 / H;
-    let nx0 = Math.min(fx, px), nx1 = Math.max(fx, px), ny0 = Math.min(fy, py), ny1 = Math.max(fy, py);
-    if (nx1 - nx0 < minx){ if (px < fx) nx0 = fx - minx; else nx1 = fx + minx; }
-    if (ny1 - ny0 < miny){ if (py < fy) ny0 = fy - miny; else ny1 = fy + miny; }
-    r.cx = (nx0 + nx1) / 2; r.cy = (ny0 + ny1) / 2; r.rw = (nx1 - nx0) / 2; r.rh = (ny1 - ny0) / 2; touch(img); requestDraw();
+    // resize in the region's own (rotated) frame: the opposite corner stays put, the dragged corner follows the pointer
+    const r = G.handle.r, [ix, iy] = toImg(x, y), t = r.rot || 0, c = Math.cos(t), s = Math.sin(t);
+    const sg = CORN[G.handle.corner], a = r.rw * W, b = r.rh * H, cxp = r.cx * W, cyp = r.cy * H;
+    const fx = cxp + (-sg[0] * a) * c - (-sg[1] * b) * s, fy = cyp + (-sg[0] * a) * s + (-sg[1] * b) * c;
+    const ddx = ix - fx, ddy = iy - fy; let u = ddx * c + ddy * s, v = -ddx * s + ddy * c;
+    const MIN = 8; if (Math.abs(u) < MIN) u = (u < 0 ? -1 : u > 0 ? 1 : sg[0]) * MIN; if (Math.abs(v) < MIN) v = (v < 0 ? -1 : v > 0 ? 1 : sg[1]) * MIN;
+    r.cx = (fx + (u / 2) * c - (v / 2) * s) / W; r.cy = (fy + (u / 2) * s + (v / 2) * c) / H; r.rw = Math.abs(u) / 2 / W; r.rh = Math.abs(v) / 2 / H; touch(img); requestDraw();
+  } else if (G.mode === 'handle' && G.handle.type === 'rotate' && G.pushed){
+    setRot(G.handle.r, Math.atan2(x - G.rc[0], -(y - G.rc[1])) + G.ro, true, img);
   } else if (G.mode === 'pan'){
     view.tx += dx; view.ty += dy; view.user = true; clampView(); requestDraw();
   } else if (G.mode === 'swipe'){
@@ -1313,6 +1402,7 @@ function moveSingle(x, y){
 
 function endSingle(x, y, cancel){
   const img = cur(); const g = G; G = null; if (g && g.lp) clearTimeout(g.lp);
+  if (rotLive){ rotLive = null; requestDraw(); }
   if (!g || !img) return;
   if (g.mode === 'brush'){
     if (cancel){ liveStroke = null; requestDraw(); return; }
@@ -1394,10 +1484,23 @@ function setAll(on){
 function startPinch(){
   const [a, b] = [...ptrs.values()];
   pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx0: (a.x + b.x) / 2, cy0: (a.y + b.y) / 2, s0: view.s, tx0: view.tx, ty0: view.ty };
+  // two-finger twist rotates the selected ellipse when the fingers are on it (a small dead zone keeps plain pinch-zoom from rotating it)
+  const img = cur(), r = img && img.regions.find(q => q.id === st.sel);
+  if (r && r.kind === 'ellipse' && activeRegions(img).includes(r) && !paint()){
+    const [ix, iy] = toImg(pinch.cx0, pinch.cy0);
+    if (ellipseHit(r, img.work.width, img.work.height, ix / img.work.width, iy / img.work.height, 40 / view.s)){
+      pinch.r = r; pinch.a0 = Math.atan2(b.y - a.y, b.x - a.x); pinch.rot0 = r.rot || 0; pinch.eng = false;
+    }
+  }
 }
 function movePinch(){
   const [a, b] = [...ptrs.values()];
   const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  if (pinch.r){
+    const img = cur(), dz = 6 * DEG, da = normRot(Math.atan2(b.y - a.y, b.x - a.x) - pinch.a0);
+    if (!pinch.eng && Math.abs(da) > dz){ pinch.eng = true; pinch.dz = Math.sign(da) * dz; pushHistory(img); rotLive = { id: pinch.r.id, snap: false }; }
+    if (pinch.eng){ setRot(pinch.r, pinch.rot0 + da - pinch.dz, true, img); return; }   // while twisting, the view stays put
+  }
   vAnim++; clearTimeout(settleT);
   const ns = clamp(pinch.s0 * d / pinch.d0, view.fit * 0.75, view.fit * 14);
   const ix = (pinch.cx0 - pinch.tx0) / pinch.s0, iy = (pinch.cy0 - pinch.ty0) / pinch.s0;
@@ -2270,6 +2373,7 @@ function updateCursor(){
   if (panningNow) c = 'grabbing';
   else if (spaceDown && stageHover) c = 'grab';
   else if (paint()) c = 'none';
+  else if (hoverH) c = 'grab';
   else if (hoverId) c = 'move';
   else if (smartOn()) c = 'crosshair';
   else if (cur() && view.s > view.fit * 1.05) c = 'grab';
@@ -2277,7 +2381,8 @@ function updateCursor(){
 }
 function hoverAt(x, y){
   const img = cur(); if (!img) return;
-  const r = spaceDown ? null : hitRegion(img, x, y), id = r ? r.id : 0;
+  const r = spaceDown ? null : hitRegion(img, x, y), id = r ? r.id : 0, h = !spaceDown && st.sel ? hitHandle(img, x, y) : null;
+  hoverH = !!(h && h.type === 'rotate');
   if (id !== hoverId){ hoverId = id; requestDraw(); }
   updateCursor();
 }
@@ -2292,6 +2397,7 @@ stage.addEventListener('contextmenu', e => {
   ctxMenu.innerHTML = '';
   const add = (icon, label, fn, cls) => { const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); if (cls) b.className = cls; b.innerHTML = icon + label; b.onclick = () => { closeCtx(); fn(); }; ctxMenu.append(b); };
   add(r.on ? ICONS.eyeoff : ICONS.eye, r.on ? 'הצג' : 'טשטש', () => toggleRegion(img, r, false));
+  if (r.kind === 'ellipse') add(RESET_ICON, 'סיבוב וגודל', () => { st.sel = r.id; r.pop = performance.now(); requestDraw(); });
   if (r.smart) add(ICONS.lasso, r.mode === 'full' ? 'חכם' : 'כל ההקפה', () => toggleSmartMode(img, r));
   add(ICONS.trash, 'מחק', () => deleteRegion(r), 'dng');
   ctxMenu.hidden = false;
@@ -2338,6 +2444,10 @@ window.addEventListener('keydown', e => {
   else if (k === 'ArrowRight' && !slider){ e.preventDefault(); go(-1); }
   else if ((k === 'Delete' || k === 'Backspace') && st.sel){ const r = cur() && cur().regions.find(q => q.id === st.sel); if (r){ e.preventDefault(); deleteRegion(r); } }
   else if (!cur()) return;
+  else if (k === 'KeyR' && st.sel){
+    const img = cur(), r = img.regions.find(q => q.id === st.sel);
+    if (r && r.kind === 'ellipse'){ e.preventDefault(); if (!e.repeat) pushHistory(img); r.rot = normRot((r.rot || 0) + (e.shiftKey ? -15 : 15) * DEG); r.snapT = performance.now(); afterEdit(img); }
+  }
   else if (k === 'KeyF') setTool('faces');
   else if (k === 'KeyB') setTool('brush');
   else if (k === 'KeyS'){ if (S.tool !== 'brush') S.tool = 'brush'; setBmode(S.bmode === 'smart' ? 'plain' : 'smart'); }
@@ -2370,7 +2480,7 @@ let allowUnload = false;
 window.addEventListener('beforeunload', e => { if (st.images.length && !allowUnload) { e.preventDefault(); e.returnValue = ''; } });
 
 /* hidden test hook */
-window.__PXIT_TEST__ = { smartCutCore, smartBrush, finishLasso, dbg: () => ({ G, smartBusy, tool: S.tool, sel: st.sel, jobs: Q.jobs.length, running: Q.running }), mock: MOCK, hitRegion, hitHandle, S, st, view, whenIdle, exportImage, exportMany, recompose, selectImage, importFiles, Q,
+window.__PXIT_TEST__ = { rotHandlePos, geom, undo, redo, ellipseHit, smartCutCore, smartBrush, finishLasso, dbg: () => ({ G, smartBusy, tool: S.tool, sel: st.sel, jobs: Q.jobs.length, running: Q.running }), mock: MOCK, hitRegion, hitHandle, S, st, view, whenIdle, exportImage, exportMany, recompose, selectImage, importFiles, Q,
   setBg(v){ const i = cur(); i.bg = v; i.gver++; touch(i); if (v) enqueue(i, 'bg', true); requestDraw(); } };
 
 renderChrome(); resizeView();
