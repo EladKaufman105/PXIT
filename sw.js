@@ -3,16 +3,20 @@
    - libraries / models / font from other origins: cache-first at runtime, so PXIT works offline after the first use
    - share target: images shared from Android are parked in a cache, then the app imports them
    Photos are never sent anywhere. */
-const SHELL_CACHE = 'pxit-shell-v9';
+const SHELL_CACHE = 'pxit-shell-v11';
 const RUNTIME_CACHE = 'pxit-runtime-v1';   // models are large: keep this name stable across app updates
 const SHARE_CACHE = 'pxit-share';
-const FONT_URL = 'https://eladkaufman105.github.io/face-blur/home/fonts/allo-hebrew.woff2';
+const ON_DOMAIN = /(^|\.)eladkaufman\.com$/.test(self.location.hostname);
+const FONT_URL = ON_DOMAIN ? self.location.origin + '/face-blur/home/fonts/allo-hebrew.woff2' : 'https://eladkaufman105.github.io/face-blur/home/fonts/allo-hebrew.woff2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 const RUNTIME_HOSTS = [
   { host: 'cdn.jsdelivr.net', prefix: '/npm/onnxruntime-web@' },
   { host: 'eladkaufman105.github.io', prefix: '/face-blur/models/' },
   { host: 'eladkaufman105.github.io', prefix: '/face-blur/beta/models/' },
   { host: 'eladkaufman105.github.io', prefix: '/face-blur/home/fonts/' },
+  { host: self.location.hostname, prefix: '/face-blur/models/' },
+  { host: self.location.hostname, prefix: '/face-blur/beta/models/' },
+  { host: self.location.hostname, prefix: '/face-blur/home/fonts/' },
   { host: 'huggingface.co', prefix: '/morsetechlab/yolov11-license-plate-detection/' },
 ];
 
