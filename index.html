@@ -529,6 +529,8 @@ const PLATE_TILE_LEVELS = [1, 2];
 const PLATE_CONF = 0.5;
 const PLATE_ASPECT_MIN = 1.0, PLATE_ASPECT_MAX = 6.5;   // width:height of a plausible plate (cars ~1.5-6:1, motorcycles ~1-2:1)
 const EXPORT_QUALITY = 0.95;
+const PATCH_MAX = 1024;                 // export: longest side of one soft-blur patch
+const SHARE_MAX_FILES = 10, SHARE_MAX_BYTES = 50 * 1024 * 1024;   // Chrome refuses a bigger navigator.share()
 const TAP_MOVE_PX = 8, TAP_MAX_MS = 500, LONG_PRESS_MS = 400;
 const HISTORY_MAX = 60;
 
@@ -826,7 +828,7 @@ async function loadImage(file){
 function removeImage(i){
   const img = st.images[i]; if (!img) return;
   st.images.splice(i, 1);
-  img.work.width = 0; if (img.comp) img.comp.width = 0;
+  img.work.width = 0; dropCaches(img);
   if (!st.images.length) st.cur = -1;
   else { if (i < st.cur) st.cur--; st.cur = Math.min(st.cur, st.images.length - 1); }
   st.sel = null; view.user = false;
@@ -840,6 +842,7 @@ function selectImage(i, dir){
   st.cur = i; st.sel = null; view.user = false; editBarOff();
   if (dir && !reduced() && cv.animate) cv.animate([{ transform:`translateX(${dir * 56}px)`, opacity:0 }, { transform:'translateX(0)', opacity:1 }], { duration:300, easing:'cubic-bezier(0.3,1.2,0.5,1)' });
   const img = cur();
+  st.images.forEach((q, n) => { if (q !== img) dropCaches(q, Math.abs(n - i) <= 1); });   // neighbours keep their finished picture, for quick switching
   fitView(); renderChrome(); updateUndoUI(); requestDraw();
   if (!img.done.faces) enqueue(img, 'faces', true);
   if (S.plates && !img.done.plates) enqueue(img, 'plates', true);
@@ -849,33 +852,40 @@ function selectImage(i, dir){
 /* ====================================================================
    BLUR RENDERING (shared by preview and export)
    ==================================================================== */
+// Export renders on CPU canvases: a phone's GPU memory runs out on big photos, and a lost GPU canvas comes back EMPTY (= an unblurred face).
+let cpuCanvas = false;
+function ctx2(c){
+  const x = c.getContext('2d', cpuCanvas ? { willReadFrequently:true } : undefined);
+  if (!x) throw new Error('canvas unavailable');
+  return x;
+}
 function cellSize(ref, k){
   const s = S.strength / 100;
   if (S.style === 'pix') return Math.max(4 * k, ref * (0.05 + 0.10 * s));
   return Math.max(3 * k, ref * (0.07 + 0.16 * s));
 }
 
-// crop of src [x,y,w,h] -> heavily blurred / pixelated canvas of the same size
-function blurCrop(src, x, y, w, h, c, style){
+// crop of src [x,y,w,h] -> heavily blurred / pixelated canvas (pw x ph, same size by default)
+function blurCrop(src, x, y, w, h, c, style, pw = w, ph = h){
   const sw = Math.max(1, Math.round(w / c)), sh = Math.max(1, Math.round(h / c));
   let a = src, ax = x, ay = y, aw = w, ah = h;
   while (aw > sw * 2 || ah > sh * 2){
     const nw = Math.max(sw, Math.ceil(aw / 2)), nh = Math.max(sh, Math.ceil(ah / 2));
-    const n = mk(nw, nh), nc = n.getContext('2d'); nc.imageSmoothingQuality = 'high';
+    const n = mk(nw, nh), nc = ctx2(n); nc.imageSmoothingQuality = 'high';
     nc.drawImage(a, ax, ay, aw, ah, 0, 0, nw, nh);
     if (a !== src) a.width = 0;
     a = n; ax = 0; ay = 0; aw = nw; ah = nh;
   }
-  const small = mk(sw, sh), sc = small.getContext('2d'); sc.imageSmoothingQuality = 'high';
+  const small = mk(sw, sh), sc = ctx2(small); sc.imageSmoothingQuality = 'high';
   sc.drawImage(a, ax, ay, aw, ah, 0, 0, sw, sh);
   if (a !== src) a.width = 0;
-  const out = mk(w, h), oc = out.getContext('2d');
+  const out = mk(pw, ph), oc = ctx2(out);
   if (style === 'pix'){
-    oc.imageSmoothingEnabled = false; oc.drawImage(small, 0, 0, w, h);
+    oc.imageSmoothingEnabled = false; oc.drawImage(small, 0, 0, pw, ph);
   } else {
     oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = 'high';
-    oc.filter = blurF(c * 0.45); oc.drawImage(small, 0, 0, w, h);
-    oc.filter = 'none'; oc.globalCompositeOperation = 'destination-over'; oc.drawImage(small, 0, 0, w, h);
+    oc.filter = blurF(c * 0.45 * pw / w); oc.drawImage(small, 0, 0, pw, ph);
+    oc.filter = 'none'; oc.globalCompositeOperation = 'destination-over'; oc.drawImage(small, 0, 0, pw, ph);
   }
   small.width = 0;
   return out;
@@ -895,9 +905,12 @@ function renderItem(src, W, H, r, k, owner){
   const key = [r.id, r.kind, r.mask ? r.mask.id : 0, Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh), Math.round(rot * 1000), S.style, S.strength, W].join('|');
   if (owner && owner._pc.has(key)) return owner._pc.get(key);
 
-  const patch = blurCrop(src, x0, y0, ow, oh, c, S.style);
-  const pc = patch.getContext('2d');
-  const shape = mk(ow, oh), sc = shape.getContext('2d'); sc.fillStyle = '#fff';
+  // a soft blur holds no fine detail: a big patch is rendered smaller and scaled up when drawn (pixelate keeps its sharp cells)
+  const q = !owner && S.style !== 'pix' ? Math.min(1, PATCH_MAX / Math.max(ow, oh)) : 1;
+  const pw = Math.max(1, Math.round(ow * q)), ph = Math.max(1, Math.round(oh * q));
+  const patch = blurCrop(src, x0, y0, ow, oh, c, S.style, pw, ph);
+  const pc = ctx2(patch);
+  const shape = mk(pw, ph), sc = ctx2(shape); sc.fillStyle = '#fff'; sc.scale(pw / ow, ph / oh);
   const ex = bx - x0, ey = by - y0;
   if (r.kind === 'ellipse'){ sc.beginPath(); sc.ellipse(ex + bw / 2, ey + bh / 2, ra, rb, rot, 0, Math.PI * 2); sc.fill(); }
   else if (r.kind === 'rect'){ sc.fillRect(ex, ey, bw, bh); }
@@ -906,11 +919,11 @@ function renderItem(src, W, H, r, k, owner){
     sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high';
     for (const [dx, dy] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,d],[d,-d],[-d,-d]]) sc.drawImage(r.mask.c, ex + dx, ey + dy, bw, bh);
   }
-  const fin = mk(ow, oh), fc = fin.getContext('2d');
-  fc.filter = blurF(f); fc.drawImage(shape, 0, 0);
+  const fin = mk(pw, ph), fc = ctx2(fin);
+  fc.filter = blurF(f * q); fc.drawImage(shape, 0, 0);
   pc.globalCompositeOperation = 'destination-in'; pc.drawImage(fin, 0, 0);
   shape.width = 0; fin.width = 0;
-  const item = { cv: patch, x: x0, y: y0 };
+  const item = { cv: patch, x: x0, y: y0, w: ow, h: oh };
   if (owner){
     if (owner._pc.size > 90){ const first = owner._pc.keys().next().value; owner._pc.get(first).cv.width = 0; owner._pc.delete(first); }
     owner._pc.set(key, item);
@@ -926,9 +939,9 @@ function buildGlobal(img){
   if (img._gk === key && img._go) return img._go;
   if (img._go) img._go.width = 0;
   const WW = img.work.width, HH = img.work.height, L = Math.max(WW, HH), k = L / 2048;
-  const cov = mk(WW, HH), cc = cov.getContext('2d');
+  const cov = mk(WW, HH), cc = ctx2(cov);
   if (hasStrokes){
-    const B = mk(WW, HH), bc = B.getContext('2d');
+    const B = mk(WW, HH), bc = ctx2(B);
     bc.lineCap = bc.lineJoin = 'round'; bc.strokeStyle = bc.fillStyle = '#fff';
     for (const s of img.strokes){
       bc.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
@@ -939,7 +952,7 @@ function buildGlobal(img){
     cc.filter = blurF(Math.max(1, L * 0.003)); cc.drawImage(B, 0, 0); cc.filter = 'none'; B.width = 0;
   }
   if (hasBg){
-    const inv = mk(WW, HH), ic = inv.getContext('2d');
+    const inv = mk(WW, HH), ic = ctx2(inv);
     ic.fillStyle = '#fff'; ic.fillRect(0, 0, WW, HH);
     ic.globalCompositeOperation = 'destination-out'; ic.imageSmoothingQuality = 'high';
     ic.filter = blurF(Math.max(1, L * 0.004));
@@ -952,28 +965,53 @@ function buildGlobal(img){
     if (img._gb) img._gb.width = 0;
     img._gb = blurCrop(img.work, 0, 0, WW, HH, cellSize(L * 0.12, k), S.style); img._gbk = gkey;
   }
-  const res = mk(WW, HH), rc = res.getContext('2d');
+  const res = mk(WW, HH), rc = ctx2(res);
   rc.drawImage(img._gb, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(cov, 0, 0);
   cov.width = 0;
   img._go = res; img._gk = key;
   return res;
 }
 
-// draws original + blur on octx. If src === octx.canvas (export) patches are computed before anything is overwritten.
-function composeInto(octx, src, W, H, img, useCache){
+// preview: original + blur on octx, at the working resolution, with cached patches
+function composeInto(octx, src, W, H, img){
   const k = Math.max(W, H) / 2048;
-  const patches = activeRegions(img).filter(r => r.on).map(r => renderItem(src, W, H, r, k, useCache ? img : null)).filter(Boolean);
+  const patches = activeRegions(img).filter(r => r.on).map(r => renderItem(src, W, H, r, k, img)).filter(Boolean);
   const go = buildGlobal(img);
-  if (src !== octx.canvas) octx.drawImage(src, 0, 0, W, H);
+  octx.drawImage(src, 0, 0, W, H);
   if (go){ octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high'; octx.drawImage(go, 0, 0, W, H); }
   for (const p of patches) octx.drawImage(p.cv, p.x, p.y);
-  if (!useCache) patches.forEach(p => { p.cv.width = 0; });
+}
+// export: same result at full resolution, but only ONE patch is in memory at a time, however many blurs there are.
+// src must not be octx's own canvas, so every patch is still made from the untouched original.
+async function composeExport(octx, src, W, H, img){
+  const k = Math.max(W, H) / 2048;
+  const onCpu = fn => { cpuCanvas = true; try { return fn(); } finally { cpuCanvas = false; } };
+  octx.drawImage(src, 0, 0, W, H);
+  octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+  onCpu(() => { const go = buildGlobal(img); if (go) octx.drawImage(go, 0, 0, W, H); });
+  let n = 0;
+  for (const r of activeRegions(img).filter(q => q.on)){
+    onCpu(() => {
+      const p = renderItem(src, W, H, r, k, null); if (!p) return;
+      octx.drawImage(p.cv, p.x, p.y, p.w, p.h); p.cv.width = 0;
+    });
+    if (++n % 4 === 0) await tick();   // let the browser reclaim memory and keep the progress screen alive
+  }
+}
+// free what can be rebuilt from img.work: composite, patches, brush/background layers
+function dropCaches(img, keepComp){
+  for (const p of img._pc.values()) p.cv.width = 0;
+  img._pc.clear();
+  if (img._gb){ img._gb.width = 0; img._gb = null; img._gbk = ''; }
+  if (img._go){ img._go.width = 0; img._go = null; img._gk = ''; }
+  if (img.fade){ img.fade.c.width = 0; img.fade = null; }
+  if (!keepComp && img.comp){ img.comp.width = 0; img.comp = null; img.ckey = ''; }
 }
 
 function recompose(img){
   const W = img.work.width, H = img.work.height;
   if (!img.comp) img.comp = mk(W, H);
-  composeInto(img.comp.getContext('2d'), img.work, W, H, img, true);
+  composeInto(img.comp.getContext('2d'), img.work, W, H, img);
   img.ckey = `${img.ver}|${S.ver}`;
 }
 
@@ -1065,11 +1103,13 @@ function setRot(r, ang, soft, img){
   if (rotLive){ if (snapped && !rotLive.snap){ r.snapT = performance.now(); try { navigator.vibrate && navigator.vibrate(5); } catch {} } rotLive.snap = snapped; }
   r.rot = a; touch(img); requestDraw();
 }
-const RESET_ICON = '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.5v4h4"/></svg>';
+const RESET_ICON = '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+// clockwise arrow on a 24x24 grid: the arc runs exactly into the corner of the arrow head
+const ROT_ICON = new Path2D('M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5');
 function drawRotIcon(c, x, y, rad){
-  c.save(); c.translate(x, y); c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.lineCap = c.lineJoin = 'round';
-  c.beginPath(); c.arc(0, 0, rad, -2.3, 2.9); c.stroke();
-  c.beginPath(); c.moveTo(rad * .55, rad * .95); c.lineTo(rad * 1.0, rad * .35); c.lineTo(rad * .35, rad * .1); c.stroke();
+  const k = rad / 9;
+  c.save(); c.translate(x, y); c.scale(k, k); c.translate(-12, -12);
+  c.strokeStyle = '#fff'; c.lineWidth = 1.9 / k; c.lineCap = c.lineJoin = 'round'; c.stroke(ROT_ICON);
   c.restore();
 }
 const EYE_OFF = new Path2D('M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z');
@@ -1188,7 +1228,7 @@ function draw(){
         c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 6;
         c.beginPath(); c.arc(hx, hy, rr, 0, 6.2832); c.fillStyle = rotLive && rotLive.id === r.id ? acc : 'rgba(16,18,34,.94)'; c.fill(); c.restore();
         c.beginPath(); c.arc(hx, hy, rr, 0, 6.2832); c.lineWidth = 2; c.strokeStyle = acc; c.stroke();
-        drawRotIcon(c, hx, hy, rr * .52);
+        drawRotIcon(c, hx, hy, rr * .5);
         if (rotLive && rotLive.id === r.id){
           let deg = Math.round(normRot(r.rot || 0) / DEG); if (deg === -180) deg = 180;
           const txt = deg + '°'; c.font = '700 13px system-ui, sans-serif'; const tw = c.measureText(txt).width + 18;
@@ -2164,32 +2204,46 @@ function outInfo(img){
 }
 async function exportImage(img){
   if (img.queued.faces || img.busy) await whenIdle();
-  const bmp = await createImageBitmap(img.file, { imageOrientation:'from-image' });
-  const W = bmp.width, H = bmp.height, info = outInfo(img);
-  const out = mk(W, H), oc = out.getContext('2d');
-  if (info.mime === 'image/jpeg'){ oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, H); }
-  oc.drawImage(bmp, 0, 0); bmp.close();
-  composeInto(oc, out, W, H, img, false);
-  const blob = await new Promise((res, rej) => out.toBlob(b => b ? res(b) : rej(new Error('encode failed')), info.mime, EXPORT_QUALITY));
-  out.width = 0;
-  return new File([blob], info.name, { type: info.mime });
+  const info = outInfo(img); let bmp = null, out = null;
+  try {
+    bmp = await createImageBitmap(img.file, { imageOrientation:'from-image' });
+    const W = bmp.width, H = bmp.height;
+    out = mk(W, H); const oc = out.getContext('2d', { willReadFrequently:true });
+    if (!oc) throw new Error('canvas unavailable');
+    if (info.mime === 'image/jpeg'){ oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, H); }
+    await composeExport(oc, bmp, W, H, img);
+    bmp.close(); bmp = null;
+    if (oc.isContextLost && oc.isContextLost()) throw new Error('canvas lost');
+    const blob = await new Promise((res, rej) => out.toBlob(b => b ? res(b) : rej(new Error('encode failed')), info.mime, EXPORT_QUALITY));
+    return new File([blob], info.name, { type: info.mime });
+  } finally {
+    if (bmp) bmp.close(); if (out) out.width = 0;
+    if (img !== cur()) dropCaches(img, true);
+  }
 }
 
-let exportJob = null;
+// Returns the finished files (files.failed = names that could not be exported), or null if nothing was exported.
 async function exportMany(imgs){
   $('prog').hidden = false; $('progTitle').textContent = 'מכין תמונות…';
   $('progShare').hidden = true; $('progDl').hidden = true; $('progClose').hidden = true; $('progBar').style.width = '0%';
   await whenIdle();
-  const files = [];
-  try {
-    for (let i = 0; i < imgs.length; i++){
-      $('progSub').textContent = `מעבד תמונה ${i + 1} מתוך ${imgs.length}`;
-      $('progBar').style.width = `${(i / imgs.length) * 100}%`;
-      await tick();
-      files.push(await exportImage(imgs[i]));
+  st.images.forEach(q => dropCaches(q));
+  const files = []; files.failed = [];
+  for (let i = 0; i < imgs.length; i++){
+    $('progSub').textContent = `מעבד תמונה ${i + 1} מתוך ${imgs.length}`;
+    $('progBar').style.width = `${(i / imgs.length) * 100}%`;
+    await tick();
+    for (let go = 1; go <= 2; go++){   // memory pressure is often momentary: wait a little and try once more
+      try { files.push(await exportImage(imgs[i])); break; }
+      catch (e){
+        console.error('export failed', imgs[i].name, e);
+        if (go === 2) files.failed.push(imgs[i].name); else await new Promise(r => setTimeout(r, 600));
+      }
     }
-  } catch (e){
-    console.error(e); $('progTitle').textContent = 'הייצוא נכשל'; $('progSub').textContent = 'ייתכן שהתמונה גדולה מדי לזיכרון של המכשיר.';
+  }
+  requestDraw();
+  if (!files.length){
+    $('progTitle').textContent = 'הייצוא נכשל'; $('progSub').textContent = 'ייתכן שהתמונה גדולה מדי לזיכרון של המכשיר.';
     $('progClose').hidden = false; return null;
   }
   $('progBar').style.width = '100%';
@@ -2197,27 +2251,54 @@ async function exportMany(imgs){
 }
 function downloadFiles(files){
   files.forEach((f, i) => setTimeout(() => {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }, i * 350));
+}
+// split into groups Chrome agrees to share in one go (other browsers: one group)
+function shareGroups(files){
+  if (!/Chrome\//.test(navigator.userAgent)) return [files.slice()];
+  const out = []; let g = null, size = 0;
+  for (const f of files){
+    if (!g || g.length >= SHARE_MAX_FILES || size + f.size > SHARE_MAX_BYTES){ g = []; size = 0; out.push(g); }
+    g.push(f); size += f.size;
+  }
+  return out;
 }
 async function deliver(files, forceDownload){
   if (!files) return;
-  const canShare = !forceDownload && navigator.canShare && navigator.share && navigator.canShare({ files });
-  if (canShare){
-    try { await navigator.share({ files }); closeProg(); return; }
-    catch (e){
-      if (e.name === 'AbortError'){ closeProg(); return; }
-      if (e.name === 'NotAllowedError'){ // user-gesture expired after long export: ask for one more tap
-        $('progTitle').textContent = 'מוכן לשיתוף'; $('progSub').textContent = `${files.length} קבצים מוכנים`;
-        $('progShare').hidden = false; $('progDl').hidden = false; $('progClose').hidden = false;
-        $('progShare').onclick = () => deliver(files, false); $('progDl').onclick = () => { downloadFiles(files); closeProg(); };
-        return;
-      }
-      console.warn('share failed', e);
-    }
+  const failed = files.failed || [];
+  const save = list => { downloadFiles(list); toast(list.length > 1 ? 'הקבצים נשמרים למכשיר' : 'הקובץ נשמר למכשיר'); };
+  const failText = failed.length ? `${failed.length === 1 ? 'תמונה אחת לא יוצאה' : `${failed.length} תמונות לא יוצאו`}: ${failed.join(', ')}` : '';
+  const groups = shareGroups(files);
+  const canShare = !forceDownload && navigator.canShare && navigator.share && groups.every(g => navigator.canShare({ files:g }));
+  if (!canShare){
+    save(files);
+    if (!failText){ closeProg(); return; }
+    $('progTitle').textContent = `${files.length} תמונות נשמרות`; $('progSub').textContent = failText; $('progClose').hidden = false;
+    return;
   }
-  downloadFiles(files); toast(files.length > 1 ? 'הקבצים נשמרים למכשיר' : 'הקובץ נשמר למכשיר'); closeProg();
+  let at = 0;   // next group to share
+  const panel = note => {
+    const many = groups.length > 1, from = groups.slice(0, at).reduce((n, g) => n + g.length, 0);
+    $('progTitle').textContent = 'מוכן לשיתוף';
+    $('progSub').textContent = [note, many ? `${files.length} תמונות. אפשר לשתף עד ${SHARE_MAX_FILES} תמונות או 50MB בכל פעם, לכן השיתוף מחולק.` : (files.length === 1 ? 'התמונה מוכנה' : `${files.length} תמונות מוכנות`), failText].filter(Boolean).join(' ');
+    $('progShare').textContent = !many ? 'שיתוף' : groups[at].length === 1 ? `שיתוף תמונה ${from + 1} מתוך ${files.length}` : `שיתוף תמונות ${from + 1} עד ${from + groups[at].length}`;
+    $('progShare').hidden = false; $('progDl').hidden = false; $('progClose').hidden = false;
+  };
+  const shareNext = async fromTap => {
+    try { await navigator.share({ files: groups[at] }); }
+    catch (e){
+      if (e.name === 'AbortError'){ if (groups.length > 1 || failText) panel(); else closeProg(); return; }
+      console.warn('share failed', e);
+      // NotAllowedError before a tap = the original tap expired during a long export: one more tap is enough
+      panel(fromTap ? 'השיתוף לא הצליח. אפשר לנסות שוב או לשמור כקבצים.' : ''); return;
+    }
+    if (++at < groups.length) panel(); else closeProg();
+  };
+  $('progShare').onclick = () => shareNext(true);
+  $('progDl').onclick = () => { save(groups.slice(at).flat()); closeProg(); };
+  if (groups.length > 1 || failText) panel(); else await shareNext(false);
 }
 function closeProg(){ $('prog').hidden = true; }
 
