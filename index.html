@@ -834,7 +834,7 @@ function removeImage(i){
   const img = st.images[i]; if (!img) return;
   st.images.splice(i, 1);
   img.work.width = 0; dropCaches(img);
-  if (!st.images.length) st.cur = -1;
+  if (!st.images.length){ st.cur = -1; exScope = 'all'; }   // the project ended: the next one starts from the default
   else { if (i < st.cur) st.cur--; st.cur = Math.min(st.cur, st.images.length - 1); }
   st.sel = null; view.user = false;
   fitView(); editBarOff(); renderChrome(); requestDraw(); updateUndoUI(); ovRender();
@@ -2475,11 +2475,10 @@ $('bgAll').onclick = () => {
   hideSheet($('gearSheet')); toast(v ? 'טשטוש רקע הופעל לכל התמונות' : 'טשטוש רקע כובה בכל התמונות'); updateUndoUI(); requestDraw();
 };
 // export: exactly two actions, download or share
-let exScope = 'all';
+let exScope = 'all';   // all / one: remembered for the whole project (until its last image is gone, see removeImage)
 const canShareFiles = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files:[new File([new Blob(['x'])], 'a.jpg', { type:'image/jpeg' })] })); } catch { return false; } };
 function openExport(){
   const n = st.images.length; if (!n) return;
-  exScope = 'all';
   $('exScope').hidden = n < 2;
   document.querySelectorAll('#exScope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scope === exScope)));
   $('exShare').hidden = !canShareFiles();

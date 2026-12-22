@@ -3,7 +3,7 @@
    - libraries / models / font from other origins: cache-first at runtime, so PXIT works offline after the first use
    - share target: images shared from Android are parked in a cache, then the app imports them
    Photos are never sent anywhere. */
-const SHELL_CACHE = 'pxit-shell-v14';
+const SHELL_CACHE = 'pxit-shell-v15';
 const RUNTIME_CACHE = 'pxit-runtime-v1';   // models are large: keep this name stable across app updates
 const SHARE_CACHE = 'pxit-share';
 const ON_DOMAIN = /(^|\.)eladkaufman\.com$/.test(self.location.hostname);
