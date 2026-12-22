@@ -89,6 +89,11 @@ button:not(:disabled):active{transform:scale(.94)}
 #empty p{margin:0;color:var(--muted);font-size:15px;line-height:1.5;max-width:300px}
 .priv{display:flex;align-items:center;gap:6px;justify-content:center;color:var(--muted);font-size:12.5px}
 .priv svg{width:15px;height:15px}
+/* no single word left alone on the last line */
+p,.note,.priv,.toast,.sheet-title{text-wrap:balance}
+#empty .priv{display:block;line-height:1.6}
+#empty .priv svg{display:inline-block;vertical-align:-2px;margin-inline-end:6px}
+#empty .priv b{display:inline-block;font-weight:inherit}
 .pill{position:absolute;bottom:10px;height:36px;padding:0 12px;border-radius:999px;background:rgb(16 18 34 / .72);color:#fff;backdrop-filter:blur(8px);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
 .pill svg{width:18px;height:18px}
 #zoomReset{left:10px}
@@ -163,9 +168,9 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 .sty-b .seg{flex:0 0 150px}
 
 /* thumbs */
-#thumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px 4px 3px}
+#thumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 10px 3px;margin:-7px -6px 0}   /* room for the X button's bounce: a scroll box clips whatever leaves its padding */
 #thumbs::-webkit-scrollbar{display:none}
-.th{position:relative;flex:none;width:52px;height:52px;border-radius:var(--radius-card);background:var(--surface-3);transition:transform var(--motion-state) var(--spring)}
+.th{position:relative;flex:none;scroll-margin:14px;width:52px;height:52px;border-radius:var(--radius-card);background:var(--surface-3);transition:transform var(--motion-state) var(--spring)}
 .th.in{animation:th-in var(--motion-panel) var(--spring)}
 @keyframes th-in{from{opacity:0;transform:scale(.6)}}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:inherit}
@@ -273,7 +278,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
   .hbtn{width:42px;height:46px}.hbtn.go{width:46px}
   #stage{border-radius:22px}
   #dock{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 18px 16px;border-radius:30px;margin-top:12px}
-  #thumbs{flex:1 1 100%;gap:12px;padding:8px 6px 6px}
+  #thumbs{flex:1 1 100%;gap:12px;padding:14px 12px 6px;margin:-6px -6px 0}
   .th,.addth{width:68px;height:68px;border-radius:16px}
   .panel{display:contents}
   .tbar{flex:1 1 100%;gap:12px}
@@ -292,7 +297,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
   .hbtn{width:42px;height:46px}.hbtn.go{width:46px}
   #stage{grid-area:stage;border-radius:22px}
   #dock{display:contents}
-  #thumbs{grid-area:strip;padding:10px 12px;gap:12px;background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;align-items:center;min-height:0}
+  #thumbs{grid-area:strip;margin:0;padding:12px;gap:12px;background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;align-items:center;min-height:0}
   .th,.addth{width:60px;height:60px;border-radius:14px}
   .panel{display:flex;flex-direction:column;gap:14px;grid-area:panel;background:var(--surface);border:1px solid var(--outline-soft);border-radius:24px;box-shadow:var(--shadow);padding:16px;overflow-y:auto;min-height:0}
   .tbar{flex-direction:column;gap:12px}
@@ -309,7 +314,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
 @media (min-width:1100px) and (min-height:500px){
   #app{grid-template-columns:104px minmax(0,1fr) 340px;grid-template-areas:"top top top" "rail stage panel";gap:12px 18px;padding:14px 28px 22px}
   #app:has(#dock[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "stage"}
-  #thumbs{grid-area:rail;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:12px 10px;gap:14px;align-items:center}
+  #thumbs{grid-area:rail;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:14px 10px;gap:14px;align-items:center}
   .th,.addth{width:80px;height:80px;border-radius:16px;flex:none}
   .helpbtn{display:grid}
   #brand{font-size:26px}
@@ -348,7 +353,7 @@ input[type=range]{width:100%;accent-color:var(--primary);height:28px;flex:1;min-
       <div class="dz-t">גררו תמונות לכאן או בחרו</div>
       <button class="btn primary big" id="pickBig"><span data-i="photo" style="display:contents"></span>בחירת תמונות</button>
       <p>סמנו פנים, אובייקטים ולוחיות רישוי, והטשטוש יתבצע אוטומטית. אפשר לטפל בכמה תמונות ביחד.</p>
-      <div class="priv"><span data-i="lock" style="display:contents"></span>הכול נשאר על המכשיר. התמונות לא נשלחות לשום מקום.</div>
+      <div class="priv"><b><span data-i="lock" style="display:contents"></span>הכול נשאר על המכשיר.</b> <b>התמונות לא נשלחות לשום מקום.</b></div>
     </div>
     <button class="pill" id="zoomReset" hidden><span data-i="fit" style="display:contents"></span>איפוס זום</button>
     <button class="pill" id="allBtn" hidden></button>
